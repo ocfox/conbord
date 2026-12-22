@@ -50,13 +50,13 @@
   --md-outline: color-mix(in oklch, var(--md-on-surface) 7%, transparent);
   --md-shadow-color: rgba(0, 0, 0, 0.2);
 
-  /* Semantic status fills (calm container chroma, vibrant badges) */
-  --md-mint: oklch(0.87 0.165 145);
-  --md-on-mint: oklch(0.28 0.09 145);
-  --md-amber: oklch(0.82 0.145 78);
-  --md-on-amber: oklch(0.32 0.09 65);
-  --md-danger: oklch(0.58 0.21 25);
-  --md-danger-container: oklch(0.93 0.045 25);
+  /* Semantic status fills (overridden at runtime via Material 3 HCT in md3.ts) */
+  --md-mint: #34c759;
+  --md-on-mint: #ffffff;
+  --md-amber: #ff8d28;
+  --md-on-amber: #1f1200;
+  --md-danger: #ff383c;
+  --md-danger-container: #ffdad6;
 
   /* Exact FlClash DashboardShadows._e1Light */
   --md-card-shadow:
@@ -97,35 +97,8 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-
-  --md-primary: oklch(from var(--md-seed) clamp(0.66, calc(l + 0.12), 0.78) c h);
-  --md-on-primary: oklch(from var(--md-seed) 0.16 min(c, 0.06) h);
-  --md-primary-container: oklch(from var(--md-seed) 0.30 min(c, 0.10) h);
-  --md-on-primary-container: oklch(from var(--md-seed) 0.90 min(c, 0.08) h);
-  --md-series-2: color-mix(in oklch, var(--md-primary) 45%, var(--md-surface));
-
-  /* Dark SurfaceLevel hierarchy (prism_ui _darkCardTone=15, block=21, inset=27, onSurface=97) */
-  --md-canvas: color-mix(in oklch, var(--md-seed) var(--md-tint), oklch(0.175 0.006 260));
-  --md-sidebar: color-mix(in oklch, var(--md-seed) calc(var(--md-tint) * 1.15), oklch(0.195 0.007 260));
-  --md-surface: color-mix(in oklch, var(--md-seed) calc(var(--md-tint) * 1.1), oklch(0.215 0.007 260));
-  --md-surface-low: color-mix(in oklch, var(--md-seed) calc(var(--md-tint) * 0.95), oklch(0.19 0.006 260));
-  --md-surface-high: color-mix(in oklch, var(--md-seed) calc(var(--md-tint) * 1.35), oklch(0.265 0.008 260));
-  --md-surface-highest: color-mix(in oklch, var(--md-seed) calc(var(--md-tint) * 1.6), oklch(0.32 0.009 260));
-
-  --md-on-surface: oklch(0.96 0.005 260);
-  --md-on-surface-muted: oklch(0.73 0.01 260);
-  --md-on-surface-subtle: oklch(0.57 0.01 260);
   --md-nav-active: color-mix(in oklch, var(--md-on-surface) 8.5%, transparent);
-
-  --md-outline: color-mix(in oklch, var(--md-on-surface) 7%, transparent);
   --md-shadow-color: rgba(0, 0, 0, 0.55);
-
-  --md-mint: oklch(0.80 0.165 145);
-  --md-on-mint: oklch(0.21 0.075 145);
-  --md-amber: oklch(0.82 0.14 78);
-  --md-on-amber: oklch(0.25 0.07 65);
-  --md-danger: oklch(0.72 0.18 25);
-  --md-danger-container: oklch(0.28 0.065 25);
 
   --md-card-shadow:
     0 1px 2px rgba(0, 0, 0, 0.45),
@@ -133,48 +106,6 @@
   --md-modal-shadow:
     0 2px 6px rgba(0, 0, 0, 0.5),
     0 32px 64px -12px rgba(0, 0, 0, 0.72);
-}
-
-/* 7 Seed color presets */
-:root[data-accent="blue"] { --md-seed: #2574f5; }
-:root[data-accent="iris"] { --md-seed: #6d56f5; }
-:root[data-accent="teal"] { --md-seed: #0d9488; }
-:root[data-accent="sage"] { --md-seed: #2f7d4a; }
-:root[data-accent="rose"] { --md-seed: #d84365; }
-:root[data-accent="amber"] { --md-seed: #c97a10; }
-:root[data-accent="slate"] { --md-seed: #4b5563; }
-
-/* 4 prism_ui ColorStyles */
-:root[data-style="vivid"] {
-  --md-tint: 1.8%;
-}
-
-:root[data-style="tinted"] {
-  --md-tint: 7.5%;
-}
-
-:root[data-style="soft"] {
-  --md-tint: 3.2%;
-  --md-primary: oklch(from var(--md-seed) clamp(0.46, l, 0.58) min(c, 0.115) h);
-}
-
-:root[data-theme="dark"][data-style="soft"] {
-  --md-primary: oklch(from var(--md-seed) clamp(0.68, calc(l + 0.10), 0.80) min(c, 0.105) h);
-}
-
-:root[data-style="monochrome"] {
-  --md-tint: 0%;
-  --md-primary: oklch(0.22 0.008 260);
-  --md-on-primary: oklch(0.98 0 0);
-  --md-primary-container: oklch(0.90 0.005 260);
-  --md-on-primary-container: oklch(0.20 0.008 260);
-}
-
-:root[data-theme="dark"][data-style="monochrome"] {
-  --md-primary: oklch(0.92 0.005 260);
-  --md-on-primary: oklch(0.16 0.005 260);
-  --md-primary-container: oklch(0.32 0.006 260);
-  --md-on-primary-container: oklch(0.94 0.005 260);
 }
 
 * {
@@ -349,6 +280,46 @@ body {
     height 180ms var(--md-standard),
     background-color 180ms var(--md-standard),
     box-shadow 180ms var(--md-standard);
+}
+
+/* ActivityIndicator ring (prism_ui/lib/loading.dart _ArcPainter) */
+.md-arc-spin {
+  transform-origin: 30px 30px;
+  animation: md-arc-spin 1.067s linear infinite;
+}
+
+.md-arc-sweep {
+  stroke-dasharray: 10 100;
+  animation: md-arc-sweep 1.6s ease-in-out infinite;
+}
+
+@keyframes md-arc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes md-arc-sweep {
+  0%,
+  100% {
+    stroke-dasharray: 10 100;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 62 100;
+    stroke-dashoffset: -14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-arc-spin,
+  .md-arc-sweep {
+    animation: none;
+  }
+  .md-arc-sweep {
+    stroke-dasharray: 100 100;
+    stroke-opacity: 0.7;
+  }
 }
 
 ::-webkit-scrollbar {

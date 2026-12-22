@@ -27,7 +27,6 @@
     delayTone,
     formatBytes,
     formatRateParts,
-    formatUptime,
     getLatestDelay,
     inferRegion,
     resolveActiveExit,
@@ -66,8 +65,6 @@
     connections: ConnectionItem[];
     closedConnections: ConnectionItem[];
     logs: LogSample[];
-    startTime: number;
-    nowMs: number;
     paused: boolean;
     onTogglePause: () => void;
     onChangeMode: (mode: OutboundMode) => void;
@@ -102,8 +99,6 @@
     connections,
     closedConnections,
     logs,
-    startTime,
-    nowMs,
     paused,
     onTogglePause,
     onChangeMode,
@@ -182,6 +177,15 @@
           ? t.ipMobile
           : null,
   );
+  const qualityLabel = $derived(
+    exitInfo?.qualityLevel === "good"
+      ? t.ipQualityGood
+      : exitInfo?.qualityLevel === "normal"
+        ? t.ipQualityNormal
+        : exitInfo?.qualityLevel === "risky"
+          ? t.ipQualityRisky
+          : null,
+  );
 
   const memMb = $derived(memBytes / (1024 * 1024));
   const memPeakMb = $derived(Math.max(memPeak / (1024 * 1024), memMb, 1));
@@ -216,7 +220,7 @@
             <span
               class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold {connected
                 ? paused
-                  ? 'bg-[var(--md-amber)]/35 text-[var(--md-on-amber)]'
+                  ? 'bg-[var(--md-amber)] text-[var(--md-on-amber)]'
                   : 'bg-[var(--md-mint)] text-[var(--md-on-mint)]'
                 : 'bg-[var(--md-danger-container)] text-[var(--md-danger)]'}"
             >
@@ -232,18 +236,50 @@
           </div>
 
           <div class="flex items-center gap-3.5">
-            <button
-              type="button"
-              onclick={onRefreshExit}
-              use:ripple
-              use:elasticPress
-              title={t.refreshExitIp}
-              class="md-focus cursor-pointer rounded-[14px]"
-            >
-              <div class={exitLoading ? "animate-pulse" : ""}>
+            <div class="relative grid h-12 w-12 shrink-0 place-items-center">
+              <button
+                type="button"
+                onclick={onRefreshExit}
+                disabled={exitLoading}
+                use:ripple
+                use:elasticPress
+                title={t.refreshExitIp}
+                aria-label={t.refreshExitIp}
+                class="md-state md-focus relative grid h-12 w-12 cursor-pointer place-items-center rounded-full disabled:cursor-default"
+              >
                 <RegionBadge code={badgeCode} size="md" />
-              </div>
-            </button>
+              </button>
+              <svg
+                viewBox="0 0 60 60"
+                aria-hidden="true"
+                class="pointer-events-none absolute -inset-1.5 h-[60px] w-[60px] transition-opacity duration-200 {exitLoading
+                  ? 'opacity-100'
+                  : 'opacity-0'}"
+              >
+                <circle
+                  cx="30"
+                  cy="30"
+                  r="28"
+                  fill="none"
+                  stroke="var(--md-primary)"
+                  stroke-opacity="0.2"
+                  stroke-width="4"
+                />
+                <g class="md-arc-spin">
+                  <circle
+                    cx="30"
+                    cy="30"
+                    r="28"
+                    pathLength="100"
+                    fill="none"
+                    stroke="var(--md-primary)"
+                    stroke-width="4"
+                    stroke-linecap="round"
+                    class="md-arc-sweep"
+                  />
+                </g>
+              </svg>
+            </div>
             <div class="min-w-0">
               <div class="tabular truncate text-[28px] leading-[34px] font-bold tracking-[-0.02em]">
                 {exitInfo?.ip || activeLeaf}
@@ -258,6 +294,18 @@
                     {ipTypeLabel}
                   </span>
                 {/if}
+                {#if qualityLabel}
+                  <span
+                    title={exitInfo?.qualityScore !== undefined ? `${exitInfo.qualityScore} / 100` : undefined}
+                    class="rounded-full px-2.5 py-0.5 font-semibold {exitInfo?.qualityLevel === 'good'
+                      ? 'bg-[var(--md-mint)] text-[var(--md-on-mint)]'
+                      : exitInfo?.qualityLevel === 'normal'
+                        ? 'bg-[var(--md-amber)] text-[var(--md-on-amber)]'
+                        : 'bg-[var(--md-danger-container)] text-[var(--md-danger)]'}"
+                  >
+                    {qualityLabel}
+                  </span>
+                {/if}
                 <span class="rounded-full bg-[var(--md-surface-high)] px-2.5 py-0.5 font-medium text-[var(--md-on-surface-muted)]">
                   {proxies[activeLeaf]?.type ?? "Outbound"}
                 </span>
@@ -266,7 +314,7 @@
                     class="tabular rounded-full px-2.5 py-0.5 font-semibold {delayTone(activeDelay) === 'good'
                       ? 'bg-[var(--md-mint)] text-[var(--md-on-mint)]'
                       : delayTone(activeDelay) === 'warn'
-                        ? 'bg-[var(--md-amber)]/40 text-[var(--md-on-amber)]'
+                        ? 'bg-[var(--md-amber)] text-[var(--md-on-amber)]'
                         : 'bg-[var(--md-danger-container)] text-[var(--md-danger)]'}"
                   >
                     {activeDelay > 0 ? `${activeDelay} ms` : t.timeout}
@@ -278,8 +326,8 @@
 
           <div class="mt-5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-6 gap-y-2 text-[13px]">
             <div>
-              <div class="text-[11.5px] text-[var(--md-on-surface-subtle)]">{t.runTime}</div>
-              <div class="tabular mt-0.5 font-bold">{formatUptime(startTime, nowMs)}</div>
+              <div class="text-[11.5px] text-[var(--md-on-surface-subtle)]">{t.asn}</div>
+              <div class="tabular mt-0.5 font-bold">{exitInfo?.asn || "—"}</div>
             </div>
             <div class="min-w-0">
               <div class="text-[11.5px] text-[var(--md-on-surface-subtle)]">
@@ -619,7 +667,7 @@
                     class="shrink-0 rounded px-1.5 text-[10px] font-bold uppercase {l.type === 'error'
                       ? 'bg-[var(--md-danger-container)] text-[var(--md-danger)]'
                       : l.type === 'warning'
-                        ? 'bg-[var(--md-amber)]/30 text-[var(--md-on-amber)]'
+                        ? 'bg-[var(--md-amber)] text-[var(--md-on-amber)]'
                         : 'bg-[var(--md-surface-high)] text-[var(--md-on-surface-muted)]'}"
                   >
                     {l.type}

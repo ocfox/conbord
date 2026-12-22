@@ -128,13 +128,17 @@ export interface ApiSettings {
 }
 
 export type ExitIpType = "hosting" | "residential" | "mobile" | "unknown";
+export type ExitQualityLevel = "good" | "normal" | "risky";
 
 export interface ExitInfo {
   ip: string;
   countryCode: string;
   country?: string;
   org?: string;
+  asn?: string;
   ipType: ExitIpType;
+  qualityScore?: number;
+  qualityLevel?: ExitQualityLevel;
 }
 
 const STORAGE_KEY = "conbord.api";
@@ -235,15 +239,6 @@ export function formatRateParts(bytesPerSec: number): {
   };
 }
 
-export function formatUptime(startMs: number, nowMs: number): string {
-  const sec = Math.max(0, Math.floor((nowMs - startMs) / 1000));
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(h)}:${pad(m)}:${pad(s)}`;
-}
-
 export function delayTone(delay: number | null): "good" | "warn" | "bad" | "idle" {
   if (delay === null) return "idle";
   if (delay === 0) return "bad";
@@ -297,7 +292,7 @@ async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 6000): Promise<T
   const ctrl = new AbortController();
   const id = window.setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { signal: ctrl.signal });
+    const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()) as T;
   } finally {
@@ -306,41 +301,71 @@ async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 6000): Promise<T
 }
 
 /**
- * Fetch public outbound IP, country, organization, and connection type.
- * Uses keyless public APIs and fails softly if blocked.
+ * Compute FlClash-compatible IP quality score (0-100) from real risk flags.
+ * Returns empty unless vpn/proxy/tor are all explicitly reported as booleans.
+ */
+function scoreIpQuality(
+  ipType: ExitIpType,
+  risk: { is_vpn?: boolean; is_proxy?: boolean; is_tor?: boolean },
+): { qualityScore?: number; qualityLevel?: ExitQualityLevel } {
+  if (
+    typeof risk.is_vpn !== "boolean" ||
+    typeof risk.is_proxy !== "boolean" ||
+    typeof risk.is_tor !== "boolean"
+  ) {
+    return {};
+  }
+  let score = 100;
+  if (ipType === "hosting") score -= 25;
+  if (risk.is_vpn) score -= 15;
+  if (risk.is_proxy) score -= 20;
+  if (risk.is_tor) score -= 70;
+  score = Math.max(0, score);
+  const qualityLevel: ExitQualityLevel =
+    score >= 80 ? "good" : score >= 50 ? "normal" : "risky";
+  return { qualityScore: score, qualityLevel };
+}
+
+/**
+ * Fetch public outbound IP, country, ASN, organization, type, and risk score.
+ * Primary: api.ipquery.io (HTTPS, CORS *, no-store, includes ASN & risk flags).
+ * Fallback: ipwho.is (HTTPS, omits quality score since risk flags aren't returned).
  */
 export async function fetchExitInfo(): Promise<ExitInfo | null> {
-  // Over HTTP, ip-api.com returns countryCode, org/isp, hosting, and mobile in one request.
-  if (window.location.protocol === "http:") {
-    try {
-      const r = await fetchJsonWithTimeout<{
-        status: string;
-        query: string;
-        countryCode?: string;
-        org?: string;
-        isp?: string;
-        hosting?: boolean;
-        mobile?: boolean;
-      }>("http://ip-api.com/json/?fields=status,countryCode,org,isp,hosting,mobile,query");
-      if (r.status === "success" && r.query) {
-        const org = r.org || r.isp || "";
-        const ipType: ExitIpType = r.hosting
-          ? "hosting"
-          : r.mobile
-            ? "mobile"
-            : r.hosting === false
-              ? "residential"
-              : "unknown";
-        return {
-          ip: r.query,
-          countryCode: (r.countryCode || "").toUpperCase(),
-          org,
-          ipType,
-        };
-      }
-    } catch {
-      // fall through to HTTPS API
+  try {
+    const r = await fetchJsonWithTimeout<{
+      ip?: string;
+      isp?: { asn?: string; org?: string; isp?: string };
+      location?: { country?: string; country_code?: string };
+      risk?: {
+        is_datacenter?: boolean;
+        is_mobile?: boolean;
+        is_vpn?: boolean;
+        is_proxy?: boolean;
+        is_tor?: boolean;
+      };
+    }>("https://api.ipquery.io/?format=json");
+    if (r.ip) {
+      const risk = r.risk ?? {};
+      const ipType: ExitIpType = risk.is_datacenter
+        ? "hosting"
+        : risk.is_mobile
+          ? "mobile"
+          : typeof risk.is_datacenter === "boolean"
+            ? "residential"
+            : "unknown";
+      return {
+        ip: r.ip,
+        countryCode: (r.location?.country_code || "").toUpperCase(),
+        country: r.location?.country,
+        org: r.isp?.org || r.isp?.isp || "",
+        asn: r.isp?.asn || "",
+        ipType,
+        ...scoreIpQuality(ipType, risk),
+      };
     }
+  } catch {
+    // fall through to ipwho.is
   }
 
   try {
@@ -348,7 +373,7 @@ export async function fetchExitInfo(): Promise<ExitInfo | null> {
       success?: boolean;
       ip?: string;
       country_code?: string;
-      connection?: { org?: string; isp?: string; type?: string };
+      connection?: { asn?: number; org?: string; isp?: string; type?: string };
     }>("https://ipwho.is/");
     if (r.success !== false && r.ip) {
       const org = r.connection?.isp || r.connection?.org || "";
@@ -365,6 +390,7 @@ export async function fetchExitInfo(): Promise<ExitInfo | null> {
         ip: r.ip,
         countryCode: (r.country_code || "").toUpperCase(),
         org,
+        asn: r.connection?.asn ? `AS${r.connection.asn}` : "",
         ipType,
       };
     }

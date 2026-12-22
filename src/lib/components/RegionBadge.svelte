@@ -48,7 +48,7 @@
         : "h-8 w-8 text-[11px]",
   );
   const pillRadius = $derived(
-    size === "md" ? "rounded-[14px]" : "rounded-[10px]",
+    size === "md" ? "rounded-full" : "rounded-[10px]",
   );
 </script>
 

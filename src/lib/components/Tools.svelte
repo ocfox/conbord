@@ -19,7 +19,7 @@
     apiFetch,
   } from "../api";
   import { type Dict, type Lang } from "../i18n";
-  import { type AccentPreset, type ColorStyle } from "../md3";
+  import { type ColorStyle } from "../md3";
   import { elasticPress, ripple } from "../actions";
   import AccentPicker from "./AccentPicker.svelte";
   import SegmentedControl from "./SegmentedControl.svelte";
@@ -35,13 +35,15 @@
     config: ConcordConfig | null;
     onSaveSettings: (next: ApiSettings) => void;
     onPatchConfig: (patch: Partial<ConcordConfig>) => void;
+    closeConnections: boolean;
+    onChangeCloseConnections: (next: boolean) => void;
     onFlushDns: () => Promise<void>;
     onFlushFakeIp: () => Promise<void>;
     theme: "light" | "dark" | "system";
     onChangeTheme: (t: "light" | "dark" | "system") => void;
-    accent: AccentPreset;
+    seed: string;
     styleMode: ColorStyle;
-    onChangeAccent: (a: AccentPreset) => void;
+    onChangeSeed: (hex: string) => void;
     onChangeStyle: (s: ColorStyle) => void;
     logs: LogSample[];
     logLevel: LogLevel;
@@ -59,13 +61,15 @@
     config,
     onSaveSettings,
     onPatchConfig,
+    closeConnections,
+    onChangeCloseConnections,
     onFlushDns,
     onFlushFakeIp,
     theme,
     onChangeTheme,
-    accent,
+    seed,
     styleMode,
-    onChangeAccent,
+    onChangeSeed,
     onChangeStyle,
     logs,
     logLevel,
@@ -182,9 +186,9 @@
           {t.seedColorStyle}
         </span>
         <AccentPicker
-          {accent}
+          {seed}
           {styleMode}
-          onAccent={onChangeAccent}
+          onSeed={onChangeSeed}
           onStyle={onChangeStyle}
         />
       </div>
@@ -227,6 +231,18 @@
           <SlidersHorizontal class="h-4 w-4 text-[var(--md-on-surface-muted)]" />
           {t.coreControls}
         </h2>
+
+        <div class="flex items-center justify-between gap-3 rounded-[20px] bg-[var(--md-surface-low)] px-4 py-3">
+          <div>
+            <div class="text-[14px] font-bold">{t.closeConnections}</div>
+            <div class="text-[12px] text-[var(--md-on-surface-subtle)]">{t.closeConnectionsDesc}</div>
+          </div>
+          <Switch
+            label={t.closeConnections}
+            checked={closeConnections}
+            onchange={onChangeCloseConnections}
+          />
+        </div>
 
         <div class="flex items-center justify-between gap-3 rounded-[20px] bg-[var(--md-surface-low)] px-4 py-3">
           <div>
@@ -400,7 +416,7 @@
                 class="shrink-0 rounded px-1.5 text-[10px] font-bold uppercase {l.type === 'error'
                   ? 'bg-[var(--md-danger-container)] text-[var(--md-danger)]'
                   : l.type === 'warning'
-                    ? 'bg-[var(--md-amber)]/30 text-[var(--md-on-amber)]'
+                    ? 'bg-[var(--md-amber)] text-[var(--md-on-amber)]'
                     : 'bg-[var(--md-surface-high)] text-[var(--md-on-surface-muted)]'}"
               >
                 {l.type}

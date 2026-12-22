@@ -57,10 +57,10 @@
     saveEnabledServices,
   } from "./lib/services";
   import {
-    ACCENT_PRESETS,
     COLOR_STYLES,
-    type AccentPreset,
     type ColorStyle,
+    applyMd3Theme,
+    normalizeSeed,
   } from "./lib/md3";
   import { elasticPress, ripple } from "./lib/actions";
   import AccentPicker from "./lib/components/AccentPicker.svelte";
@@ -86,10 +86,10 @@
       return s === "light" || s === "dark" ? s : "system";
     })(),
   );
-  let accent = $state<AccentPreset>(
+  let seed = $state<string>(
     (() => {
-      const s = localStorage.getItem("conbord.accent");
-      return ACCENT_PRESETS.some((p) => p.id === s) ? (s as AccentPreset) : "blue";
+      const s = localStorage.getItem("conbord.seed") ?? localStorage.getItem("conbord.accent");
+      return normalizeSeed(s);
     })(),
   );
   let styleMode = $state<ColorStyle>(
@@ -136,7 +136,6 @@
   const EXIT_CACHE_TTL_MS = 5 * 60_000;
   const EXIT_STALE_MS = 60_000;
   const EXIT_DEBOUNCE_MS = 350;
-  const EXIT_RETRY_MS = 1500;
   const PROXY_POLL_MS = 8000;
 
   let exitInfo = $state<ExitInfo | null>(demoMode ? { ...DEMO_EXIT_INFO } : null);
@@ -144,8 +143,8 @@
   let lastExitKey = "";
   let exitSeq = 0;
   let exitTimer = 0;
-  let exitRetryTimer = 0;
   const exitCache = new Map<string, { info: ExitInfo; ts: number }>();
+  let closeConnections = $state(localStorage.getItem("conbord.closeConnections") !== "0");
 
   let upHistory = $state<number[]>(demoMode ? [...DEMO_UP_HISTORY] : Array(HISTORY_LEN).fill(0));
   let downHistory = $state<number[]>(demoMode ? [...DEMO_DOWN_HISTORY] : Array(HISTORY_LEN).fill(0));
@@ -170,9 +169,6 @@
   );
   let servicesProbed = demoMode;
 
-  const startTime = Date.now();
-  let nowMs = $state(Date.now());
-
   let prevConnsMap = new Map<string, ConnectionItem>();
   let prevConnsTs = Date.now();
   let logSeq = 0;
@@ -188,14 +184,18 @@
     document.documentElement.lang = lang === "zh" ? "zh-CN" : lang === "ja" ? "ja" : "en";
   });
 
-  // Apply theme, seed accent, and prism_ui ColorStyle
+  // Apply theme, HCT seed color, and prism_ui ColorStyle
   $effect(() => {
     localStorage.setItem("conbord.theme", theme);
+    localStorage.setItem("conbord.seed", seed);
+    localStorage.setItem("conbord.style", styleMode);
     const apply = () => {
       const dark =
         theme === "dark" ||
         (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.documentElement.dataset.style = styleMode;
+      applyMd3Theme(seed, dark, styleMode);
     };
     apply();
     if (theme === "system") {
@@ -203,16 +203,6 @@
       mq.addEventListener("change", apply);
       return () => mq.removeEventListener("change", apply);
     }
-  });
-
-  $effect(() => {
-    localStorage.setItem("conbord.accent", accent);
-    document.documentElement.dataset.accent = accent;
-  });
-
-  $effect(() => {
-    localStorage.setItem("conbord.style", styleMode);
-    document.documentElement.dataset.style = styleMode;
   });
 
   // Close palette popover on outside click / Escape
@@ -232,30 +222,20 @@
     };
   });
 
-  // Uptime ticker
-  $effect(() => {
-    const id = window.setInterval(() => {
-      nowMs = Date.now();
-    }, 1000);
-    return () => window.clearInterval(id);
-  });
-
   const activeExitKey = $derived(
     config && Object.keys(proxies).length > 0
       ? `${config.mode}:${resolveActiveExit(config.mode, proxies)}`
       : "",
   );
 
-  function clearExitTimers() {
+  function clearExitTimer() {
     window.clearTimeout(exitTimer);
-    window.clearTimeout(exitRetryTimer);
     exitTimer = 0;
-    exitRetryTimer = 0;
   }
 
-  async function refreshExit(manual = false, retryForIp?: string) {
+  async function refreshExit(manual = false) {
     if (demoMode) return;
-    if (manual) clearExitTimers();
+    if (manual) clearExitTimer();
     const key = activeExitKey;
     const seq = ++exitSeq;
     exitLoading = true;
@@ -265,12 +245,6 @@
       if (res) {
         if (key) exitCache.set(key, { info: res, ts: Date.now() });
         exitInfo = res;
-        // One quiet retry if the browser likely reused a keep-alive TCP socket across a node switch.
-        if (retryForIp && res.ip === retryForIp && key === activeExitKey) {
-          exitRetryTimer = window.setTimeout(() => {
-            if (seq === exitSeq && key === activeExitKey) void refreshExit(false);
-          }, EXIT_RETRY_MS);
-        }
       }
     } finally {
       if (seq === exitSeq) exitLoading = false;
@@ -280,9 +254,8 @@
   $effect(() => {
     if (demoMode || !connected || !activeExitKey) return;
     if (activeExitKey === lastExitKey) return;
-    const prevIp = lastExitKey ? exitInfo?.ip : undefined;
     lastExitKey = activeExitKey;
-    clearExitTimers();
+    clearExitTimer();
 
     const cached = exitCache.get(activeExitKey);
     const now = Date.now();
@@ -299,7 +272,7 @@
 
     const key = activeExitKey;
     exitTimer = window.setTimeout(() => {
-      if (key === activeExitKey) void refreshExit(false, prevIp);
+      if (key === activeExitKey) void refreshExit(false);
     }, EXIT_DEBOUNCE_MS);
   });
 
@@ -318,7 +291,7 @@
   });
 
   $effect(() => {
-    return () => clearExitTimers();
+    return () => clearExitTimer();
   });
 
   async function refreshStatic() {
@@ -553,6 +526,20 @@
     };
   });
 
+  $effect(() => {
+    localStorage.setItem("conbord.closeConnections", closeConnections ? "1" : "0");
+  });
+
+  async function closeGroupConnections(group: string) {
+    const targets = connections.filter((c) => c.chains?.includes(group));
+    if (targets.length === 0) return;
+    await Promise.allSettled(
+      targets.map((c) =>
+        apiFetch(`/connections/${encodeURIComponent(c.id)}`, settings, { method: "DELETE" }),
+      ),
+    );
+  }
+
   async function handleChangeMode(mode: OutboundMode) {
     if (config) config = { ...config, mode };
     if (demoMode) return;
@@ -560,6 +547,9 @@
       method: "PATCH",
       body: JSON.stringify({ mode }),
     }).catch(() => refreshStatic());
+    if (closeConnections) {
+      await apiFetch("/connections", settings, { method: "DELETE" }).catch(() => {});
+    }
     await refreshProxies();
   }
 
@@ -586,6 +576,9 @@
       method: "PUT",
       body: JSON.stringify({ name: node }),
     });
+    if (closeConnections) {
+      await closeGroupConnections(group);
+    }
     await refreshProxies();
   }
 
@@ -593,6 +586,9 @@
     await apiFetch(`/proxies/${encodeURIComponent(group)}`, settings, {
       method: "DELETE",
     }).catch(() => {});
+    if (closeConnections) {
+      await closeGroupConnections(group);
+    }
     await refreshProxies();
   }
 
@@ -806,9 +802,9 @@
                   {t.seedColorStyle}
                 </span>
                 <AccentPicker
-                  {accent}
+                  {seed}
                   {styleMode}
-                  onAccent={(v) => (accent = v)}
+                  onSeed={(v) => (seed = v)}
                   onStyle={(v) => (styleMode = v)}
                 />
               </div>
@@ -858,8 +854,6 @@
           {connections}
           {closedConnections}
           {logs}
-          {startTime}
-          {nowMs}
           {paused}
           onTogglePause={() => (paused = !paused)}
           onChangeMode={handleChangeMode}
@@ -910,13 +904,15 @@
           {config}
           onSaveSettings={handleSaveSettings}
           onPatchConfig={handlePatchConfig}
+          {closeConnections}
+          onChangeCloseConnections={(v) => (closeConnections = v)}
           onFlushDns={handleFlushDns}
           onFlushFakeIp={handleFlushFakeIp}
           {theme}
           onChangeTheme={(v) => (theme = v)}
-          {accent}
+          {seed}
           {styleMode}
-          onChangeAccent={(v) => (accent = v)}
+          onChangeSeed={(v) => (seed = v)}
           onChangeStyle={(v) => (styleMode = v)}
           {logs}
           {logLevel}

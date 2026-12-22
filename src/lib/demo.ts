@@ -30,7 +30,10 @@ export const DEMO_EXIT_INFO: ExitInfo = {
   countryCode: "JP",
   country: "Japan",
   org: "NURO Hikari",
+  asn: "AS2519",
   ipType: "residential",
+  qualityScore: 100,
+  qualityLevel: "good",
 };
 
 const now = Date.now();

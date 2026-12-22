@@ -1,32 +1,33 @@
 <script lang="ts">
-  import {
-    ACCENT_PRESETS,
-    COLOR_STYLES,
-    type AccentPreset,
-    type ColorStyle,
-  } from "../md3";
+  import { Pipette } from "@lucide/svelte";
+  import { ACCENT_PRESETS, COLOR_STYLES, type ColorStyle } from "../md3";
   import { elasticPress } from "../actions";
   import SegmentedControl from "./SegmentedControl.svelte";
 
   interface Props {
-    accent: AccentPreset;
+    seed: string;
     styleMode: ColorStyle;
-    onAccent: (next: AccentPreset) => void;
+    onSeed: (hex: string) => void;
     onStyle: (next: ColorStyle) => void;
   }
 
-  let { accent, styleMode, onAccent, onStyle }: Props = $props();
+  let { seed, styleMode, onSeed, onStyle }: Props = $props();
+
+  const normalized = $derived(seed.toLowerCase());
+  const isCustom = $derived(
+    !ACCENT_PRESETS.some((p) => p.color.toLowerCase() === normalized),
+  );
 </script>
 
 <div class="flex flex-col gap-3">
   <div class="flex flex-wrap items-center gap-2">
     {#each ACCENT_PRESETS as preset (preset.id)}
-      {@const active = accent === preset.id}
+      {@const active = normalized === preset.color.toLowerCase()}
       <button
         type="button"
         title={preset.label}
         aria-label="Theme color {preset.label}"
-        onclick={() => onAccent(preset.id)}
+        onclick={() => onSeed(preset.color)}
         use:elasticPress
         class="md-focus relative grid h-8 w-8 cursor-pointer place-items-center rounded-full {active
           ? 'ring-2 ring-[var(--md-on-surface)] ring-offset-2 ring-offset-[var(--md-surface-low)]'
@@ -38,6 +39,29 @@
         {/if}
       </button>
     {/each}
+
+    <label
+      title={isCustom ? `Custom (${normalized.toUpperCase()})` : "Custom color"}
+      aria-label="Custom seed color"
+      use:elasticPress
+      class="md-focus relative grid h-8 w-8 cursor-pointer place-items-center overflow-hidden rounded-full {isCustom
+        ? 'ring-2 ring-[var(--md-on-surface)] ring-offset-2 ring-offset-[var(--md-surface-low)]'
+        : ''}"
+      style:background={isCustom
+        ? normalized
+        : "conic-gradient(#f43f5e, #f59e0b, #22c55e, #06b6d4, #6366f1, #ec4899, #f43f5e)"}
+    >
+      <input
+        type="color"
+        value={normalized}
+        oninput={(e) => onSeed((e.currentTarget as HTMLInputElement).value)}
+        class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      />
+      <Pipette
+        class="h-3.5 w-3.5 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
+        strokeWidth={2.3}
+      />
+    </label>
   </div>
 
   <SegmentedControl

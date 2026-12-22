@@ -74,7 +74,7 @@
           {filtered.length}
         </span>
         {#if disabledCount > 0}
-          <span class="tabular rounded-full bg-[var(--md-amber)]/35 px-2.5 py-0.5 text-[12px] font-semibold text-[var(--md-on-amber)]">
+          <span class="tabular rounded-full bg-[var(--md-amber)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--md-on-amber)]">
             {disabledCount} {t.disabled}
           </span>
         {/if}
