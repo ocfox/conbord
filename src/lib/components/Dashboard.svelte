@@ -30,6 +30,7 @@
     formatUptime,
     getLatestDelay,
     inferRegion,
+    resolveActiveExit,
   } from "../api";
   import { type Dict, type Lang } from "../i18n";
   import { ALL_SERVICES, type ServiceId, serviceLabel } from "../services";
@@ -166,16 +167,7 @@
       });
   });
 
-  const activeLeaf = $derived.by(() => {
-    const autoGroup = proxies.Auto ?? proxies.Proxy;
-    let cur = proxies.Proxy?.now ?? autoGroup?.now ?? "DIRECT";
-    const seen = new Set<string>();
-    while (cur && proxies[cur]?.now && !seen.has(cur)) {
-      seen.add(cur);
-      cur = proxies[cur].now!;
-    }
-    return cur;
-  });
+  const activeLeaf = $derived(resolveActiveExit(config?.mode, proxies));
 
   const badgeCode = $derived(
     exitInfo?.countryCode || inferRegion(activeLeaf).code,

@@ -254,22 +254,6 @@ export function delayTone(delay: number | null): "good" | "warn" | "bad" | "idle
 
 const FLAG_PAIR_RE = /([\u{1F1E6}-\u{1F1FF}]{2})/u;
 
-const REGION_PATTERNS: [RegExp, string][] = [
-  [/\b(hk|hkg|hong\s*kong)\b|香港/i, "HK"],
-  [/\b(tw|tpe|taiwan|taipei)\b|台湾|台北/i, "TW"],
-  [/\b(jp|tyo|tokyo|osaka|japan)\b|日本|东京|大阪/i, "JP"],
-  [/\b(sg|sin|singapore)\b|新加坡/i, "SG"],
-  [/\b(kr|sel|seoul|korea)\b|韩国|首尔/i, "KR"],
-  [/\b(us|usa|united\s*states|los\s*angeles|san\s*jose|seattle|new\s*york|oregon)\b|美国/i, "US"],
-  [/\b(gb|uk|london|britain)\b|英国|伦敦/i, "GB"],
-  [/\b(de|fra|frankfurt|germany)\b|德国|法兰克福/i, "DE"],
-  [/\b(nl|ams|amsterdam|netherlands)\b|荷兰/i, "NL"],
-  [/\b(fr|par|paris|france)\b|法国|巴黎/i, "FR"],
-  [/\b(ca|canada|toronto|vancouver|montreal)\b|加拿大/i, "CA"],
-  [/\b(au|syd|sydney|australia)\b|澳大利亚|悉尼/i, "AU"],
-  [/\b(cn|china|beijing|shanghai|shenzhen)\b|中国/i, "CN"],
-];
-
 /** Convert a regional indicator flag emoji pair (e.g. 🇯🇵) to ISO-2 code ("JP"). */
 function flagEmojiToCode(text: string): string | null {
   const m = text.match(FLAG_PAIR_RE);
@@ -281,26 +265,32 @@ function flagEmojiToCode(text: string): string | null {
   return null;
 }
 
-/** Public-safe region badge inference using only standard flags, ISO codes, and city names. */
+/** Resolve badge code from direct/reject literals or a Unicode flag emoji pair in the node name. */
 export function inferRegion(name: string): { code: string } {
   const lower = name.toLowerCase();
   if (lower === "direct") return { code: "DIR" };
   if (lower === "reject" || lower === "reject-drop") return { code: "BLK" };
   const fromEmoji = flagEmojiToCode(name);
   if (fromEmoji) return { code: fromEmoji };
-  for (const [re, code] of REGION_PATTERNS) {
-    if (re.test(name)) return { code };
-  }
   return { code: "PX" };
 }
 
-const HOSTING_HINTS =
-  /\b(amazon|aws|google cloud|gcp|microsoft|azure|digitalocean|linode|akamai|vultr|hetzner|ovh|oracle|cloudflare|alibaba|aliyun|tencent|choopa|datacamp|m247|contabo|leaseweb|hostinger|racknerd|bandwagon|data\s*services|hosting|datacenter|cloud)\b/i;
-
-function guessTypeFromOrg(org?: string): ExitIpType {
-  if (!org) return "unknown";
-  if (HOSTING_HINTS.test(org)) return "hosting";
-  return "unknown";
+/** Resolve the active outbound leaf name for the current mode and proxy map. */
+export function resolveActiveExit(
+  mode: OutboundMode | undefined,
+  proxies: Record<string, ProxyEntry>,
+): string {
+  if (mode === "direct") return "DIRECT";
+  let cur =
+    mode === "global"
+      ? (proxies.GLOBAL?.now ?? "GLOBAL")
+      : (proxies.Proxy?.now ?? proxies.Auto?.now ?? proxies.GLOBAL?.now ?? "DIRECT");
+  const seen = new Set<string>();
+  while (cur && proxies[cur]?.now && !seen.has(cur)) {
+    seen.add(cur);
+    cur = proxies[cur].now!;
+  }
+  return cur;
 }
 
 async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 6000): Promise<T> {
@@ -316,11 +306,11 @@ async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 6000): Promise<T
 }
 
 /**
- * Fetch public outbound IP, country, organization, and hosting/residential hint.
- * Uses keyless public APIs (same sources as FlClash) and fails softly if blocked.
+ * Fetch public outbound IP, country, organization, and connection type.
+ * Uses keyless public APIs and fails softly if blocked.
  */
 export async function fetchExitInfo(): Promise<ExitInfo | null> {
-  // Over HTTP, ip-api.com gives accurate hosting/mobile flags in a single request.
+  // Over HTTP, ip-api.com returns countryCode, org/isp, hosting, and mobile in one request.
   if (window.location.protocol === "http:") {
     try {
       const r = await fetchJsonWithTimeout<{
@@ -340,7 +330,7 @@ export async function fetchExitInfo(): Promise<ExitInfo | null> {
             ? "mobile"
             : r.hosting === false
               ? "residential"
-              : guessTypeFromOrg(org);
+              : "unknown";
         return {
           ip: r.query,
           countryCode: (r.countryCode || "").toUpperCase(),
@@ -349,29 +339,8 @@ export async function fetchExitInfo(): Promise<ExitInfo | null> {
         };
       }
     } catch {
-      // fall through to HTTPS APIs
+      // fall through to HTTPS API
     }
-  }
-
-  try {
-    const r = await fetchJsonWithTimeout<{
-      ip?: string;
-      country?: string;
-      company?: string;
-      asn?: string;
-    }>("https://api.ipapi.is/");
-    if (r.ip) {
-      const org = r.company || r.asn || "";
-      return {
-        ip: r.ip,
-        countryCode: "",
-        country: r.country,
-        org,
-        ipType: guessTypeFromOrg(org),
-      };
-    }
-  } catch {
-    // fall through
   }
 
   try {
@@ -379,15 +348,24 @@ export async function fetchExitInfo(): Promise<ExitInfo | null> {
       success?: boolean;
       ip?: string;
       country_code?: string;
-      connection?: { org?: string; isp?: string };
+      connection?: { org?: string; isp?: string; type?: string };
     }>("https://ipwho.is/");
     if (r.success !== false && r.ip) {
       const org = r.connection?.isp || r.connection?.org || "";
+      const connType = (r.connection?.type || "").toLowerCase();
+      const ipType: ExitIpType =
+        connType === "hosting"
+          ? "hosting"
+          : connType === "mobile"
+            ? "mobile"
+            : connType === "isp"
+              ? "residential"
+              : "unknown";
       return {
         ip: r.ip,
         countryCode: (r.country_code || "").toUpperCase(),
         org,
-        ipType: guessTypeFromOrg(org),
+        ipType,
       };
     }
   } catch {

@@ -31,6 +31,7 @@
     apiFetch,
     fetchExitInfo,
     loadApiSettings,
+    resolveActiveExit,
     saveApiSettings,
     wsUrl,
   } from "./lib/api";
@@ -132,9 +133,19 @@
   let providers = $state<RuleProvider[]>([]);
   let logLevel = $state<LogLevel>("info");
 
+  const EXIT_CACHE_TTL_MS = 5 * 60_000;
+  const EXIT_STALE_MS = 60_000;
+  const EXIT_DEBOUNCE_MS = 350;
+  const EXIT_RETRY_MS = 1500;
+  const PROXY_POLL_MS = 8000;
+
   let exitInfo = $state<ExitInfo | null>(demoMode ? { ...DEMO_EXIT_INFO } : null);
   let exitLoading = $state(false);
   let lastExitKey = "";
+  let exitSeq = 0;
+  let exitTimer = 0;
+  let exitRetryTimer = 0;
+  const exitCache = new Map<string, { info: ExitInfo; ts: number }>();
 
   let upHistory = $state<number[]>(demoMode ? [...DEMO_UP_HISTORY] : Array(HISTORY_LEN).fill(0));
   let downHistory = $state<number[]>(demoMode ? [...DEMO_DOWN_HISTORY] : Array(HISTORY_LEN).fill(0));
@@ -229,33 +240,85 @@
     return () => window.clearInterval(id);
   });
 
-  const activeExitKey = $derived.by(() => {
-    const autoGroup = proxies.Auto ?? proxies.Proxy;
-    let cur = proxies.Proxy?.now ?? autoGroup?.now ?? "";
-    const seen = new Set<string>();
-    while (cur && proxies[cur]?.now && !seen.has(cur)) {
-      seen.add(cur);
-      cur = proxies[cur].now!;
-    }
-    return `${config?.mode ?? ""}:${cur}`;
-  });
+  const activeExitKey = $derived(
+    config && Object.keys(proxies).length > 0
+      ? `${config.mode}:${resolveActiveExit(config.mode, proxies)}`
+      : "",
+  );
 
-  async function refreshExit() {
-    if (demoMode || exitLoading) return;
+  function clearExitTimers() {
+    window.clearTimeout(exitTimer);
+    window.clearTimeout(exitRetryTimer);
+    exitTimer = 0;
+    exitRetryTimer = 0;
+  }
+
+  async function refreshExit(manual = false, retryForIp?: string) {
+    if (demoMode) return;
+    if (manual) clearExitTimers();
+    const key = activeExitKey;
+    const seq = ++exitSeq;
     exitLoading = true;
     try {
       const res = await fetchExitInfo();
-      if (res) exitInfo = res;
+      if (seq !== exitSeq) return;
+      if (res) {
+        if (key) exitCache.set(key, { info: res, ts: Date.now() });
+        exitInfo = res;
+        // One quiet retry if the browser likely reused a keep-alive TCP socket across a node switch.
+        if (retryForIp && res.ip === retryForIp && key === activeExitKey) {
+          exitRetryTimer = window.setTimeout(() => {
+            if (seq === exitSeq && key === activeExitKey) void refreshExit(false);
+          }, EXIT_RETRY_MS);
+        }
+      }
     } finally {
-      exitLoading = false;
+      if (seq === exitSeq) exitLoading = false;
     }
   }
 
   $effect(() => {
-    if (demoMode || !connected || !activeExitKey || activeExitKey === ":") return;
+    if (demoMode || !connected || !activeExitKey) return;
     if (activeExitKey === lastExitKey) return;
+    const prevIp = lastExitKey ? exitInfo?.ip : undefined;
     lastExitKey = activeExitKey;
-    refreshExit();
+    clearExitTimers();
+
+    const cached = exitCache.get(activeExitKey);
+    const now = Date.now();
+    if (cached && now - cached.ts < EXIT_CACHE_TTL_MS) {
+      exitInfo = cached.info;
+      if (now - cached.ts < EXIT_STALE_MS) {
+        exitLoading = false;
+        return;
+      }
+    } else {
+      exitInfo = null;
+      exitLoading = true;
+    }
+
+    const key = activeExitKey;
+    exitTimer = window.setTimeout(() => {
+      if (key === activeExitKey) void refreshExit(false, prevIp);
+    }, EXIT_DEBOUNCE_MS);
+  });
+
+  // Poll /proxies while the tab is visible so Auto (smart / url-test) switches propagate automatically.
+  $effect(() => {
+    if (demoMode || paused) return;
+    const onVisible = () => {
+      if (!document.hidden && connected) void refreshProxies();
+    };
+    const id = window.setInterval(onVisible, PROXY_POLL_MS);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  });
+
+  $effect(() => {
+    return () => clearExitTimers();
   });
 
   async function refreshStatic() {
@@ -345,6 +408,8 @@
 
   $effect(() => {
     void settings;
+    exitCache.clear();
+    lastExitKey = "";
     refreshStatic();
   });
 
@@ -495,6 +560,7 @@
       method: "PATCH",
       body: JSON.stringify({ mode }),
     }).catch(() => refreshStatic());
+    await refreshProxies();
   }
 
   async function handlePatchConfig(patch: Partial<ConcordConfig>) {
@@ -754,7 +820,7 @@
           onclick={() => {
             refreshStatic();
             testServices();
-            refreshExit();
+            refreshExit(true);
           }}
           use:ripple
           use:elasticPress
@@ -780,7 +846,7 @@
           {proxies}
           {exitInfo}
           {exitLoading}
-          onRefreshExit={refreshExit}
+          onRefreshExit={() => refreshExit(true)}
           {upHistory}
           {downHistory}
           {upPeak}

@@ -48,7 +48,6 @@
   --md-nav-active: color-mix(in oklch, var(--md-on-surface) 8%, transparent);
 
   --md-outline: color-mix(in oklch, var(--md-on-surface) 7%, transparent);
-  --md-outline-strong: color-mix(in oklch, var(--md-on-surface) 14%, transparent);
   --md-shadow-color: rgba(0, 0, 0, 0.2);
 
   /* Semantic status fills (calm container chroma, vibrant badges) */
@@ -71,9 +70,6 @@
 
   /* Corner tokens */
   --md-card-radius: 32px;
-  --md-block-radius: 20px;
-  --md-tab-radius: 16px;
-  --md-badge-radius: 14px;
   --md-nav-radius: 10px;
 
   /* Motion curves (prism_ui/lib/theme_data.dart + motion.dart) */
@@ -122,7 +118,6 @@
   --md-nav-active: color-mix(in oklch, var(--md-on-surface) 8.5%, transparent);
 
   --md-outline: color-mix(in oklch, var(--md-on-surface) 7%, transparent);
-  --md-outline-strong: color-mix(in oklch, var(--md-on-surface) 14%, transparent);
   --md-shadow-color: rgba(0, 0, 0, 0.55);
 
   --md-mint: oklch(0.80 0.165 145);
@@ -306,19 +301,6 @@ body {
 }
 
 /* ElasticPress (prism_ui/lib/navigation_dock.dart): gentle spring swell */
-.md-press {
-  transition:
-    transform 320ms var(--md-spring),
-    border-radius 240ms var(--md-standard),
-    background-color 200ms var(--md-standard),
-    color 180ms var(--md-standard),
-    box-shadow 220ms var(--md-standard);
-}
-
-.md-press:active {
-  transform: scale(0.97);
-}
-
 .md-elastic {
   transition:
     transform 360ms var(--md-spring),
