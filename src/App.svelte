@@ -124,6 +124,7 @@
   const demoMode = isDemoMode();
 
   let connected = $state(demoMode);
+  let coreName = $state(demoMode ? "concord" : "");
   let version = $state(demoMode ? DEMO_VERSION : "");
   let config = $state<ConcordConfig | null>(demoMode ? { ...DEMO_CONFIG } : null);
   let proxies = $state<Record<string, ProxyEntry>>(demoMode ? { ...DEMO_PROXIES } : {});
@@ -260,7 +261,8 @@
   async function refreshStatic() {
     if (demoMode) return;
     try {
-      const [ver, cfg, px, rl, pr] = await Promise.all([
+      const [root, ver, cfg, px, rl, pr] = await Promise.all([
+        apiFetch<{ hello?: string }>("/", settings).catch(() => ({ hello: "" })),
         apiFetch<{ version: string }>("/version", settings),
         apiFetch<ConcordConfig>("/configs", settings),
         apiFetch<ProxiesResponse>("/proxies", settings),
@@ -269,6 +271,7 @@
           () => ({ providers: {} }),
         ),
       ]);
+      coreName = root?.hello ?? "";
       version = ver?.version ?? "";
       config = cfg;
       if (cfg?.["log-level"]) logLevel = cfg["log-level"];
@@ -683,7 +686,7 @@
         class="md-state md-focus flex cursor-pointer items-center gap-2 rounded-[var(--md-nav-radius)] px-3 py-2 text-[12px] text-[var(--md-on-surface-subtle)]"
       >
         <Wrench class="h-3.5 w-3.5" />
-        <span class="truncate">concord {version || t.offline}</span>
+        <span class="truncate">{coreName || "core"} {version || t.offline}</span>
       </button>
     {/if}
   </aside>
@@ -771,6 +774,7 @@
           {t}
           {lang}
           {connected}
+          {coreName}
           {version}
           {config}
           {proxies}

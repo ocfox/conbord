@@ -47,6 +47,7 @@
     t: Dict;
     lang: Lang;
     connected: boolean;
+    coreName: string;
     version: string;
     config: ConcordConfig | null;
     proxies: Record<string, ProxyEntry>;
@@ -82,6 +83,7 @@
     t,
     lang,
     connected,
+    coreName,
     version,
     config,
     proxies,
@@ -293,9 +295,9 @@
               </div>
               <div
                 class="mt-0.5 truncate font-bold"
-                title={exitInfo?.org || `concord ${version || "—"}`}
+                title={exitInfo?.org || `${coreName || "core"} ${version || "—"}`}
               >
-                {exitInfo?.org || `concord ${version || "—"}`}
+                {exitInfo?.org || `${coreName || "core"} ${version || "—"}`}
               </div>
             </div>
             <div>
@@ -435,7 +437,7 @@
         </span>
       </div>
       <div class="tabular mt-3 truncate text-[22px] leading-[28px] font-bold tracking-[-0.02em]">
-        concord {version || "—"}
+        {coreName || "core"} {version || "—"}
       </div>
       <div class="mt-3 flex items-center justify-between rounded-[20px] bg-[var(--md-surface-low)] px-3.5 py-2.5 text-[12.5px]">
         <div>
