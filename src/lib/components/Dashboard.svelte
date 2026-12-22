@@ -5,7 +5,6 @@
     ArrowUp,
     Check,
     ChevronRight,
-    Copy,
     Cpu,
     Filter,
     Globe,
@@ -116,7 +115,6 @@
 
   type FeedTab = "live" | "closed" | "logs";
   let feedTab = $state<FeedTab>("live");
-  let copied = $state(false);
   let svcPickerOpen = $state(false);
   let svcPickerEl: HTMLDivElement | undefined = $state();
 
@@ -196,16 +194,6 @@
   const memFraction = $derived(Math.min(1, memMb / Math.max(128, memPeakMb * 1.4)));
 
   const feedRows = $derived((feedTab === "live" ? connections : closedConnections).slice(0, 6));
-
-  function copyAddr() {
-    navigator.clipboard
-      ?.writeText(window.location.origin)
-      .then(() => {
-        copied = true;
-        window.setTimeout(() => (copied = false), 1200);
-      })
-      .catch(() => {});
-  }
 </script>
 
 {#snippet modeRuleIcon()}
@@ -445,25 +433,15 @@
           <Laptop class="h-[17px] w-[17px]" />
           {t.controller}
         </span>
-        <button
-          type="button"
-          onclick={copyAddr}
-          use:ripple
-          use:elasticPress
-          class="md-state md-focus grid h-7 w-7 cursor-pointer place-items-center rounded-full text-[var(--md-on-surface-muted)]"
-          title={t.copyUrl}
-        >
-          <Copy class="h-3.5 w-3.5" />
-        </button>
       </div>
       <div class="tabular mt-3 truncate text-[22px] leading-[28px] font-bold tracking-[-0.02em]">
-        {window.location.host}
+        concord {version || "—"}
       </div>
       <div class="mt-3 flex items-center justify-between rounded-[20px] bg-[var(--md-surface-low)] px-3.5 py-2.5 text-[12.5px]">
         <div>
           <div class="font-bold">{t.tproxyMode}</div>
           <div class="text-[11.5px] text-[var(--md-on-surface-subtle)]">
-            {copied ? t.copiedEndpoint : `mark ${config?.["routing-mark"] ?? 255}`}
+            mark {config?.["routing-mark"] ?? 255}
           </div>
         </div>
         <span
