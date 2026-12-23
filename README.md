@@ -3,7 +3,7 @@
 A web dashboard for [concord](https://github.com/concord-net/concord)'s Clash-compatible REST & WebSocket API.
 
 <p align="center">
-  <img width="3840" height="2160" alt="image_2026-12-23_01-11-31" src="https://github.com/user-attachments/assets/60294a18-dff8-49f8-8379-2d64da185b26" />
+  <img width="2400" height="1350" alt="conbord-preview" src="https://github.com/user-attachments/assets/6dfbeaf7-cf19-42e7-b6e1-4d218ae95e37" />
 </p>
 
 ## Features
