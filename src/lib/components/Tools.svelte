@@ -214,8 +214,8 @@
         <div>
           <button
             type="submit"
-            use:ripple
-            use:elasticPress
+            {@attach ripple}
+            {@attach elasticPress}
             class="md-state md-focus-on-primary cursor-pointer rounded-full bg-[var(--md-primary)] px-5 py-2 text-[13.5px] font-semibold text-[var(--md-on-primary)]"
           >
             {saved ? t.saved : t.saveReconnect}
@@ -295,8 +295,8 @@
           <button
             type="button"
             onclick={() => runFlush("dns")}
-            use:ripple
-            use:elasticPress
+            {@attach ripple}
+            {@attach elasticPress}
             class="md-state md-focus inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--md-surface-high)] px-4 py-2 text-[13px] font-semibold"
           >
             <Eraser class="h-3.5 w-3.5" />
@@ -305,8 +305,8 @@
           <button
             type="button"
             onclick={() => runFlush("fakeip")}
-            use:ripple
-            use:elasticPress
+            {@attach ripple}
+            {@attach elasticPress}
             class="md-state md-focus inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--md-surface-high)] px-4 py-2 text-[13px] font-semibold"
           >
             <Eraser class="h-3.5 w-3.5" />
@@ -343,8 +343,8 @@
           <button
             type="submit"
             disabled={querying}
-            use:ripple
-            use:elasticPress
+            {@attach ripple}
+            {@attach elasticPress}
             class="md-state md-focus-on-primary cursor-pointer rounded-full bg-[var(--md-primary)] px-4 py-2 text-[13.5px] font-semibold text-[var(--md-on-primary)] disabled:opacity-60"
           >
             {querying ? t.querying : t.resolve}
@@ -395,7 +395,7 @@
       <button
         type="button"
         onclick={onClearLogs}
-        use:ripple
+        {@attach ripple}
         class="md-state md-focus cursor-pointer rounded-full bg-[var(--md-surface-high)] px-3 py-1.5 text-[12px] font-semibold"
       >
         {t.clear}

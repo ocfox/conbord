@@ -54,8 +54,8 @@
           <button
             type="button"
             onclick={() => onUpdateProvider(p.name)}
-            use:ripple
-            use:elasticPress
+            {@attach ripple}
+            {@attach elasticPress}
             class="md-state md-focus inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--md-surface-high)] px-3 py-1.5 text-[12px] font-semibold"
           >
             <RefreshCw class="h-3.5 w-3.5 {updatingProvider === p.name ? 'animate-spin' : ''}" />
@@ -103,7 +103,7 @@
         </thead>
         <tbody>
           {#each filtered as { rule: r, idx } (`${idx}-${r.type}-${r.payload}`)}
-            {@const isDisabled = Boolean(r.extra?.disabled)}
+            {const isDisabled = $derived(Boolean(r.extra?.disabled))}
             <tr
               class="border-t border-[var(--md-outline)] transition-opacity hover:bg-[var(--md-surface-low)] {isDisabled
                 ? 'opacity-50'

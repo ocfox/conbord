@@ -104,8 +104,8 @@
               onDisconnect(item.id);
               onClose();
             }}
-            use:ripple
-            use:elasticPress
+            {@attach ripple}
+            {@attach elasticPress}
             class="md-state md-focus inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--md-danger-container)] px-3 py-1.5 text-[12px] font-semibold text-[var(--md-danger)]"
           >
             <Trash2 class="h-3.5 w-3.5" />
@@ -115,7 +115,7 @@
         <button
           type="button"
           onclick={onClose}
-          use:ripple
+          {@attach ripple}
           class="md-state md-focus grid h-9 w-9 cursor-pointer place-items-center rounded-full text-[var(--md-on-surface-muted)]"
           aria-label={t.close}
         >
@@ -199,8 +199,8 @@
             <button
               type="button"
               onclick={copyRaw}
-              use:ripple
-              use:elasticPress
+              {@attach ripple}
+              {@attach elasticPress}
               class="md-state md-focus inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--md-surface-high)] px-3 py-1.5 text-[12px] font-semibold"
             >
               {#if copied}
@@ -216,9 +216,9 @@
       {:else}
         <div class="flex flex-col gap-2.5">
           {#each item.chains.slice().reverse() as hop, idx (`${hop}-${idx}`)}
-            {@const entry = proxies[hop]}
-            {@const reg = inferRegion(hop)}
-            {@const delay = entry?.history?.length ? entry.history[entry.history.length - 1].delay : null}
+            {const entry = $derived(proxies[hop])}
+            {const reg = $derived(inferRegion(hop))}
+            {const delay = $derived(entry?.history?.length ? entry.history[entry.history.length - 1].delay : null)}
             <div class="flex items-center justify-between gap-3 rounded-[20px] bg-[var(--md-surface-low)] px-4 py-3">
               <div class="flex min-w-0 items-center gap-3">
                 <RegionBadge code={reg.code} />

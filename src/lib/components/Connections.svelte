@@ -92,8 +92,8 @@
         <button
           type="button"
           onclick={onCloseAll}
-          use:ripple
-          use:elasticPress
+          {@attach ripple}
+          {@attach elasticPress}
           class="md-state md-focus inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--md-danger-container)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--md-danger)]"
         >
           <Trash2 class="h-3.5 w-3.5" />
@@ -130,9 +130,9 @@
         </thead>
         <tbody>
           {#each items as c (c.id)}
-            {@const target = c.metadata.host || c.metadata.sniffHost || c.metadata.destinationIP}
-            {@const exit = c.chains[0] ?? "DIRECT"}
-            {@const reg = inferRegion(exit)}
+            {const target = $derived(c.metadata.host || c.metadata.sniffHost || c.metadata.destinationIP)}
+            {const exit = $derived(c.chains[0] ?? "DIRECT")}
+            {const reg = $derived(inferRegion(exit))}
             <tr
               onclick={() => onInspect(c, tab === "live")}
               class="h-[48px] cursor-pointer border-t border-[var(--md-outline)] transition-colors hover:bg-[var(--md-surface-low)]"

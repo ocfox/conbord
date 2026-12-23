@@ -1,6 +1,7 @@
-/** Pointer-coordinate MD3 ripple action. */
-export function ripple(node: HTMLElement) {
+/** Pointer-coordinate MD3 ripple attachment. */
+export function ripple(node: HTMLElement): () => void {
   const onPointerDown = (e: PointerEvent) => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const rect = node.getBoundingClientRect();
     const size = Math.max(rect.width, rect.height) * 2.1;
     const span = document.createElement("span");
@@ -24,10 +25,8 @@ export function ripple(node: HTMLElement) {
   };
 
   node.addEventListener("pointerdown", onPointerDown);
-  return {
-    destroy() {
-      node.removeEventListener("pointerdown", onPointerDown);
-    },
+  return () => {
+    node.removeEventListener("pointerdown", onPointerDown);
   };
 }
 
@@ -35,8 +34,7 @@ export function ripple(node: HTMLElement) {
  * prism_ui ElasticPress (navigation_dock.dart):
  * Swells slightly on press and gently pulls toward pointer motion, settling on a spring.
  */
-export function elasticPress(node: HTMLElement, enabled = true) {
-  let active = enabled;
+export function elasticPress(node: HTMLElement): () => void {
   let down = false;
   let startX = 0;
   let startY = 0;
@@ -46,7 +44,8 @@ export function elasticPress(node: HTMLElement, enabled = true) {
   };
 
   const onDown = (e: PointerEvent) => {
-    if (!active || e.button !== 0) return;
+    if (e.button !== 0) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     down = true;
     startX = e.clientX;
     startY = e.clientY;
@@ -79,15 +78,10 @@ export function elasticPress(node: HTMLElement, enabled = true) {
   window.addEventListener("pointerup", release);
   window.addEventListener("pointercancel", release);
 
-  return {
-    update(next: boolean) {
-      active = next;
-    },
-    destroy() {
-      node.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", release);
-      window.removeEventListener("pointercancel", release);
-    },
+  return () => {
+    node.removeEventListener("pointerdown", onDown);
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", release);
+    window.removeEventListener("pointercancel", release);
   };
 }

@@ -22,13 +22,13 @@
 <div class="flex flex-col gap-3">
   <div class="flex flex-wrap items-center gap-2">
     {#each ACCENT_PRESETS as preset (preset.id)}
-      {@const active = normalized === preset.color.toLowerCase()}
+      {const active = $derived(normalized === preset.color.toLowerCase())}
       <button
         type="button"
         title={preset.label}
         aria-label="Theme color {preset.label}"
         onclick={() => onSeed(preset.color)}
-        use:elasticPress
+        {@attach elasticPress}
         class="md-focus relative grid h-8 w-8 cursor-pointer place-items-center rounded-full {active
           ? 'ring-2 ring-[var(--md-on-surface)] ring-offset-2 ring-offset-[var(--md-surface-low)]'
           : ''}"
@@ -43,7 +43,7 @@
     <label
       title={isCustom ? `Custom (${normalized.toUpperCase()})` : "Custom color"}
       aria-label="Custom seed color"
-      use:elasticPress
+      {@attach elasticPress}
       class="md-focus relative grid h-8 w-8 cursor-pointer place-items-center overflow-hidden rounded-full {isCustom
         ? 'ring-2 ring-[var(--md-on-surface)] ring-offset-2 ring-offset-[var(--md-surface-low)]'
         : ''}"

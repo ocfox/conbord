@@ -141,15 +141,15 @@
   ></span>
 
   {#each options as opt (opt.value)}
-    {@const active = opt.value === value}
+    {const active = $derived(opt.value === value)}
     <button
       bind:this={btnEls[opt.value]}
       type="button"
       onclick={() => onchange(opt.value)}
-      use:ripple
-      class="md-state relative z-10 inline-flex h-[34px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-full text-center font-semibold whitespace-nowrap transition-colors duration-200 {fullWidth
-        ? 'flex-1'
-        : ''} {compact ? 'px-3.5 text-[12.5px]' : 'px-4 text-[13px]'} {active
+      {@attach ripple}
+      class="md-state relative z-10 inline-flex h-[34px] cursor-pointer items-center justify-center gap-1.5 rounded-full text-center font-semibold whitespace-nowrap transition-colors duration-200 {fullWidth
+        ? 'min-w-0 flex-1'
+        : 'min-w-[50px]'} {compact ? 'px-3.5 text-[12.5px]' : 'px-4 text-[13px]'} {active
         ? 'md-focus-on-primary text-[var(--md-on-primary)]'
         : 'md-focus text-[var(--md-on-surface-muted)] hover:text-[var(--md-on-surface)]'}"
     >

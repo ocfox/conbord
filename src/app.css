@@ -153,40 +153,42 @@ body {
 }
 
 /* prism_ui PressRegion state layer: hover 4%, focus 10%, press 6% */
-.md-state {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
+@layer components {
+  .md-state {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
 
-.md-state::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: currentColor;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 60ms var(--md-standard);
-  z-index: 0;
-}
+  .md-state::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 60ms var(--md-standard);
+    z-index: 0;
+  }
 
-.md-state:hover::before {
-  opacity: 0.045;
-}
+  .md-state:hover::before {
+    opacity: 0.045;
+  }
 
-.md-state:focus-visible::before {
-  opacity: 0.10;
-}
+  .md-state:focus-visible::before {
+    opacity: 0.10;
+  }
 
-.md-state:active::before {
-  opacity: 0.08;
-}
+  .md-state:active::before {
+    opacity: 0.08;
+  }
 
-/* Never override position of absolute indicators or ripple spans! */
-.md-state > :not(.md-ripple):not(.md-indicator) {
-  position: relative;
-  z-index: 1;
+  /* Never override position of absolute indicators or ripple spans! */
+  .md-state > :not(.md-ripple):not(.md-indicator) {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 /* FocusRing (prism_ui/lib/surface.dart): 2px, 1px offset; onSurface on primary fills */
@@ -320,6 +322,51 @@ body {
     stroke-dasharray: 100 100;
     stroke-opacity: 0.7;
   }
+}
+
+/* Sidebar collapse state driven by html[data-sidebar] before first paint */
+.app-sidebar {
+  width: 220px;
+}
+
+:root[data-sidebar="collapsed"] .app-sidebar {
+  width: 64px;
+}
+
+:root[data-sidebar-ready="true"] .app-sidebar {
+  transition: width 240ms var(--md-standard);
+}
+
+.app-sidebar .sidebar-label {
+  opacity: 1;
+  transition: opacity 150ms var(--md-standard);
+}
+
+:root[data-sidebar="collapsed"] .app-sidebar .sidebar-label {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app-sidebar .sidebar-footer {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+:root[data-sidebar="collapsed"] .app-sidebar .sidebar-footer {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+:root[data-sidebar-ready="true"] .app-sidebar .sidebar-footer {
+  transition:
+    grid-template-rows 240ms var(--md-standard),
+    opacity 150ms var(--md-standard);
+}
+
+.app-sidebar .sidebar-footer > div {
+  overflow: hidden;
 }
 
 ::-webkit-scrollbar {

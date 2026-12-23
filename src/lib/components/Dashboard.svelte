@@ -241,8 +241,8 @@
                 type="button"
                 onclick={onRefreshExit}
                 disabled={exitLoading}
-                use:ripple
-                use:elasticPress
+                {@attach ripple}
+                {@attach elasticPress}
                 title={t.refreshExitIp}
                 aria-label={t.refreshExitIp}
                 class="md-state md-focus relative grid h-12 w-12 cursor-pointer place-items-center rounded-full disabled:cursor-default"
@@ -503,8 +503,8 @@
             <button
               type="button"
               onclick={() => (svcPickerOpen = !svcPickerOpen)}
-              use:ripple
-              use:elasticPress
+              {@attach ripple}
+              {@attach elasticPress}
               class="md-state md-focus grid h-7 w-7 cursor-pointer place-items-center rounded-full text-[var(--md-on-surface-muted)]"
               title={t.chooseServices}
             >
@@ -517,8 +517,8 @@
                 </div>
                 <div class="grid grid-cols-2 gap-1.5">
                   {#each ALL_SERVICES as svc (svc.id)}
-                    {@const selected = enabledServices.includes(svc.id)}
-                    {@const lbl = serviceLabel(svc, lang)}
+                    {const selected = $derived(enabledServices.includes(svc.id))}
+                    {const lbl = $derived(serviceLabel(svc, lang))}
                     <button
                       type="button"
                       onclick={() => onToggleService(svc.id)}
@@ -542,8 +542,8 @@
           <button
             type="button"
             onclick={onTestServices}
-            use:ripple
-            use:elasticPress
+            {@attach ripple}
+            {@attach elasticPress}
             class="md-state md-focus grid h-7 w-7 cursor-pointer place-items-center rounded-full text-[var(--md-on-surface-muted)]"
             title={t.probeServices}
           >
@@ -553,9 +553,9 @@
       </div>
       <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {#each shownServices as svc (svc.id)}
-          {@const res = serviceDelays[svc.id]}
-          {@const d = res?.delay ?? null}
-          {@const lbl = serviceLabel(svc, lang)}
+          {const res = $derived(serviceDelays[svc.id])}
+          {const d = $derived(res?.delay ?? null)}
+          {const lbl = $derived(serviceLabel(svc, lang))}
           <div
             class="flex items-center justify-between gap-2 rounded-[16px] bg-[var(--md-surface-low)] px-3 py-2.5"
             title={res?.via ? `${lbl} (${res.via})` : lbl}
@@ -692,10 +692,10 @@
             </thead>
             <tbody>
               {#each feedRows as c (c.id)}
-                {@const exit = c.chains[0] ?? "DIRECT"}
-                {@const target = c.metadata.host || c.metadata.sniffHost || c.metadata.destinationIP}
-                {@const reg = inferRegion(exit)}
-                {@const proc = c.metadata.process || c.metadata.sourceIP}
+                {const exit = $derived(c.chains[0] ?? "DIRECT")}
+                {const target = $derived(c.metadata.host || c.metadata.sniffHost || c.metadata.destinationIP)}
+                {const reg = $derived(inferRegion(exit))}
+                {const proc = $derived(c.metadata.process || c.metadata.sourceIP)}
                 <tr
                   onclick={() => onInspectConnection(c, feedTab === "live")}
                   class="cursor-pointer border-t border-[var(--md-outline)] transition-colors hover:bg-[var(--md-surface-low)]"
@@ -757,13 +757,13 @@
 
       <div class="flex flex-1 flex-col gap-2 overflow-y-auto pr-0.5">
         {#each groups.slice(0, 5) as g (g.name)}
-          {@const exit = g.now ?? "—"}
-          {@const reg = inferRegion(exit)}
+          {const exit = $derived(g.now ?? "—")}
+          {const reg = $derived(inferRegion(exit))}
           <button
             type="button"
             onclick={() => onNavigate("proxies")}
-            use:ripple
-            use:elasticPress
+            {@attach ripple}
+            {@attach elasticPress}
             class="md-state md-focus flex cursor-pointer items-center gap-2.5 rounded-[14px] bg-[var(--md-surface-low)] px-2.5 py-2 text-left"
           >
             <RegionBadge code={g.name.slice(0, 1).toUpperCase()} size="sm" />

@@ -173,9 +173,18 @@
   let prevConnsTs = Date.now();
   let logSeq = 0;
 
-  // Persist sidebar collapsed state
+  // Persist sidebar collapsed state & gate transitions until after first paint
   $effect(() => {
+    const root = document.documentElement;
+    root.dataset.sidebar = collapsed ? "collapsed" : "expanded";
     localStorage.setItem("conbord.sidebar", collapsed ? "collapsed" : "expanded");
+  });
+
+  $effect(() => {
+    const raf = requestAnimationFrame(() => {
+      document.documentElement.dataset.sidebarReady = "true";
+    });
+    return () => cancelAnimationFrame(raf);
   });
 
   // Persist language
@@ -689,41 +698,35 @@
   {/if}
 {/snippet}
 
-<div class="flex h-full w-full overflow-hidden bg-[var(--md-canvas)] text-[var(--md-on-surface)]">
-  <!-- Desktop Sidebar (persisted in localStorage) -->
+<div class="flex h-full w-full overflow-hidden bg-[var(--md-canvas)] text-[var(--md-on-surface)] md:bg-[var(--md-sidebar)]">
+  <!-- Desktop Sidebar (CSS-driven state to prevent refresh flash & icon jump) -->
   <aside
-    class="hidden shrink-0 flex-col bg-[var(--md-sidebar)] p-2.5 transition-[width] duration-[250ms] [transition-timing-function:var(--md-standard)] md:flex {collapsed
-      ? 'w-[60px]'
-      : 'w-[220px]'}"
+    class="app-sidebar hidden shrink-0 flex-col overflow-hidden bg-[var(--md-sidebar)] px-2.5 py-2.5 md:flex"
   >
-    <div class="mb-2 flex items-center pt-1 {collapsed ? 'justify-center' : 'justify-between px-1.5'}">
+    <div class="mb-2 flex items-center pt-1">
       <button
         type="button"
         onclick={() => (collapsed = !collapsed)}
-        use:ripple
-        class="md-state md-focus grid h-9 w-9 cursor-pointer place-items-center rounded-[10px] text-[var(--md-on-surface-muted)]"
+        {@attach ripple}
+        class="md-state md-focus grid h-9 w-[44px] shrink-0 cursor-pointer place-items-center rounded-[10px] text-[var(--md-on-surface-muted)]"
         title={collapsed ? t.expandSidebar : t.collapseSidebar}
       >
         <PanelLeft class="h-[18px] w-[18px]" />
       </button>
-      {#if !collapsed}
-        <span class="pr-2 text-[14px] font-bold tracking-[-0.02em] text-[var(--md-on-surface-muted)]">
-          conbord
-        </span>
-      {/if}
+      <span class="sidebar-label truncate pl-1 text-[14px] font-bold tracking-[-0.02em] whitespace-nowrap text-[var(--md-on-surface-muted)]">
+        conbord
+      </span>
     </div>
 
-    <nav class="flex flex-1 flex-col gap-1">
+    <nav class="flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden">
       {#each navItems as item (item.id)}
-        {@const active = page === item.id}
+        {const active = $derived(page === item.id)}
         <button
           type="button"
           onclick={() => (page = item.id)}
-          use:ripple
+          {@attach ripple}
           title={collapsed ? item.label : undefined}
-          class="md-state md-focus relative flex h-[40px] cursor-pointer items-center rounded-[var(--md-nav-radius)] text-[13.5px] transition-colors duration-150 {collapsed
-            ? 'w-full justify-center px-0'
-            : 'gap-3 px-3'} {active
+          class="md-state md-focus relative flex h-[40px] w-full shrink-0 cursor-pointer items-center overflow-hidden rounded-[var(--md-nav-radius)] px-0 text-[13.5px] transition-colors duration-150 {active
             ? 'bg-[var(--md-nav-active)] font-semibold text-[var(--md-on-surface)]'
             : 'font-medium text-[var(--md-on-surface-muted)] hover:text-[var(--md-on-surface)]'}"
         >
@@ -733,29 +736,31 @@
               class="md-indicator absolute top-1/2 left-0 h-[16px] w-[3px] -translate-y-1/2 rounded-r-full bg-[var(--md-primary)]"
             ></span>
           {/if}
-          <span class="grid shrink-0 place-items-center">{@render navIcon(item.id)}</span>
-          {#if !collapsed}
-            <span class="truncate">{item.label}</span>
-          {/if}
+          <span class="grid h-[40px] w-[44px] shrink-0 place-items-center">{@render navIcon(item.id)}</span>
+          <span class="sidebar-label truncate pr-3 whitespace-nowrap">{item.label}</span>
         </button>
       {/each}
     </nav>
 
-    {#if !collapsed}
-      <button
-        type="button"
-        onclick={() => (page = "tools")}
-        class="md-state md-focus flex cursor-pointer items-center gap-2 rounded-[var(--md-nav-radius)] px-3 py-2 text-[12px] text-[var(--md-on-surface-subtle)]"
-      >
-        <Wrench class="h-3.5 w-3.5" />
-        <span class="truncate">{coreName || "core"} {version || t.offline}</span>
-      </button>
-    {/if}
+    <div class="sidebar-footer mt-2">
+      <div>
+        <button
+          type="button"
+          onclick={() => (page = "tools")}
+          class="md-state md-focus flex h-[38px] w-full cursor-pointer items-center overflow-hidden rounded-[var(--md-nav-radius)] px-0 text-[12px] whitespace-nowrap text-[var(--md-on-surface-subtle)]"
+        >
+          <span class="grid h-[38px] w-[44px] shrink-0 place-items-center">
+            <Wrench class="h-3.5 w-3.5" />
+          </span>
+          <span class="truncate pr-3">{coreName || "core"} {version || t.offline}</span>
+        </button>
+      </div>
+    </div>
   </aside>
 
   <!-- Main Content -->
-  <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
-    <header class="flex h-[68px] shrink-0 items-center justify-between px-6">
+  <div class="flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--md-canvas)] md:rounded-l-[28px]">
+    <header class="flex h-[68px] shrink-0 items-center justify-between px-6 md:rounded-tl-[28px]">
       <h1 class="text-[24px] leading-[30px] font-bold tracking-[-0.025em]">
         {pageTitle}
       </h1>
@@ -764,8 +769,8 @@
           <button
             type="button"
             onclick={() => (paletteOpen = !paletteOpen)}
-            use:ripple
-            use:elasticPress
+            {@attach ripple}
+            {@attach elasticPress}
             title={t.themeButton}
             aria-label={t.themeButton}
             class="md-state md-focus grid h-10 w-10 cursor-pointer place-items-center rounded-full bg-[var(--md-surface)] text-[var(--md-on-surface-muted)] shadow-[var(--md-card-shadow)] hover:text-[var(--md-primary)]"
@@ -818,8 +823,8 @@
             testServices();
             refreshExit(true);
           }}
-          use:ripple
-          use:elasticPress
+          {@attach ripple}
+          {@attach elasticPress}
           title={connected ? t.connectedRefresh : t.disconnected}
           class="md-state md-focus grid h-10 w-10 cursor-pointer place-items-center rounded-full {connected
             ? 'bg-[var(--md-mint)] text-[var(--md-on-mint)]'
@@ -923,9 +928,9 @@
     </main>
 
     {#if inspecting}
-      {@const item = inspectingLive ?? inspecting.item}
-      {@const isLive = Boolean(inspectingLive)}
-      {@const speed = connSpeeds[item.id] ?? { up: 0, down: 0 }}
+      {const item = $derived(inspectingLive ?? inspecting.item)}
+      {const isLive = $derived(Boolean(inspectingLive))}
+      {const speed = $derived(connSpeeds[item.id] ?? { up: 0, down: 0 })}
       <ConnectionDetail
         {t}
         {item}
@@ -938,21 +943,27 @@
       />
     {/if}
 
-    <!-- Mobile Bottom Navigation -->
-    <nav class="fixed inset-x-0 bottom-0 z-20 flex items-center justify-around border-t border-[var(--md-outline)] bg-[var(--md-sidebar)]/95 px-2 py-2 backdrop-blur md:hidden">
-      {#each navItems as item (item.id)}
-        {@const active = page === item.id}
-        <button
-          type="button"
-          onclick={() => (page = item.id)}
-          class="flex cursor-pointer flex-col items-center gap-0.5 rounded-full px-3 py-1 text-[10.5px] font-medium {active
-            ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]'
-            : 'text-[var(--md-on-surface-muted)]'}"
-        >
-          {@render navIcon(item.id)}
-          <span>{item.label.split(" ")[0]}</span>
-        </button>
-      {/each}
-    </nav>
+    <!-- Mobile Floating Bottom Dock -->
+    <div class="pointer-events-none fixed inset-x-0 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-20 flex justify-center px-4 md:hidden">
+      <nav
+        class="pointer-events-auto flex w-full max-w-[400px] items-center justify-around gap-0.5 rounded-full border border-[var(--md-outline)] p-1.5 shadow-[var(--md-modal-shadow)] backdrop-blur-2xl backdrop-saturate-150"
+        style:background="color-mix(in oklch, var(--md-surface) 62%, transparent)"
+      >
+        {#each navItems as item (item.id)}
+          {const active = $derived(page === item.id)}
+          <button
+            type="button"
+            onclick={() => (page = item.id)}
+            {@attach ripple}
+            class="md-state flex flex-1 cursor-pointer flex-col items-center gap-0.5 rounded-full px-2 py-1.5 text-[10.5px] font-medium transition-colors {active
+              ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]'
+              : 'text-[var(--md-on-surface-muted)] hover:text-[var(--md-on-surface)]'}"
+          >
+            {@render navIcon(item.id)}
+            <span>{item.label.split(" ")[0]}</span>
+          </button>
+        {/each}
+      </nav>
+    </div>
   </div>
 </div>

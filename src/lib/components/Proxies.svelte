@@ -61,8 +61,8 @@
     <button
       type="button"
       onclick={() => (selectedGroup = "all")}
-      use:ripple
-      use:elasticPress
+      {@attach ripple}
+      {@attach elasticPress}
       class="md-state cursor-pointer rounded-full px-4 py-1.5 text-[13.5px] font-medium {selectedGroup === 'all'
         ? 'md-focus-on-primary bg-[var(--md-primary)] text-[var(--md-on-primary)]'
         : 'md-focus border border-[var(--md-outline)] bg-[var(--md-surface)] text-[var(--md-on-surface-muted)]'}"
@@ -73,8 +73,8 @@
       <button
         type="button"
         onclick={() => (selectedGroup = g.name)}
-        use:ripple
-        use:elasticPress
+        {@attach ripple}
+        {@attach elasticPress}
         class="md-state cursor-pointer rounded-full px-4 py-1.5 text-[13.5px] font-medium {selectedGroup === g.name
           ? 'md-focus-on-primary bg-[var(--md-primary)] text-[var(--md-on-primary)]'
           : 'md-focus border border-[var(--md-outline)] bg-[var(--md-surface)] text-[var(--md-on-surface-muted)]'}"
@@ -85,8 +85,8 @@
   </div>
 
   {#each visibleGroups as g (g.name)}
-    {@const isSmart = g.type === "Smart"}
-    {@const isPinned = Boolean(g.fixed)}
+    {const isSmart = $derived(g.type === "Smart")}
+    {const isPinned = $derived(Boolean(g.fixed))}
     <section class="md-card p-5">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
@@ -117,8 +117,8 @@
           <button
             type="button"
             onclick={() => onTestGroup(g.name)}
-            use:ripple
-            use:elasticPress
+            {@attach ripple}
+            {@attach elasticPress}
             class="md-state md-focus inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--md-surface-high)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--md-on-surface)]"
           >
             <RefreshCw class="h-3.5 w-3.5 {testingGroup === g.name ? 'animate-spin' : ''}" />
@@ -129,11 +129,11 @@
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {#each g.all ?? [] as memberName (memberName)}
-          {@const entry = proxies[memberName]}
-          {@const active = g.now === memberName}
-          {@const delay = getLatestDelay(entry)}
-          {@const tone = delayTone(delay)}
-          {@const reg = inferRegion(memberName)}
+          {const entry = $derived(proxies[memberName])}
+          {const active = $derived(g.now === memberName)}
+          {const delay = $derived(getLatestDelay(entry))}
+          {const tone = $derived(delayTone(delay))}
+          {const reg = $derived(inferRegion(memberName))}
           <div
             role="button"
             tabindex="0"
@@ -144,8 +144,8 @@
                 onSelect(g.name, memberName);
               }
             }}
-            use:ripple
-            use:elasticPress
+            {@attach ripple}
+            {@attach elasticPress}
             class="md-state md-focus flex cursor-pointer flex-col justify-between rounded-[20px] border p-3.5 {active
               ? 'border-[var(--md-primary)] bg-[var(--md-primary-container)]/60 text-[var(--md-on-surface)]'
               : 'border-[var(--md-outline)] bg-[var(--md-surface-low)] text-[var(--md-on-surface)]'}"

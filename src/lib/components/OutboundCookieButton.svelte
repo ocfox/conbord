@@ -18,8 +18,8 @@
   {onclick}
   {title}
   aria-label={title}
-  use:ripple
-  use:elasticPress
+  {@attach ripple}
+  {@attach elasticPress}
   class="md-focus-on-primary group relative grid h-[92px] w-[92px] shrink-0 cursor-pointer place-items-center text-[var(--md-on-primary)]"
 >
   <svg
