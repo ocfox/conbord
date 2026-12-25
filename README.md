@@ -3,7 +3,7 @@
 A web dashboard for [concord](https://github.com/concord-net/concord)'s Clash-compatible REST & WebSocket API.
 
 <p align="center">
-  <img width="2400" height="1350" alt="conbord-preview" src="https://github.com/user-attachments/assets/6dfbeaf7-cf19-42e7-b6e1-4d218ae95e37" />
+  <img width="2400" height="1350" alt="conbord preview" src="./docs/preview.webp" />
 </p>
 
 ## Features
@@ -14,6 +14,7 @@ A web dashboard for [concord](https://github.com/concord-net/concord)'s Clash-co
 - Live and closed connections with search, sort, disconnect, and a details dialog (`Overview`, `Raw`, `Proxies`)
 - Rules view with search, hit counts, provider updates, and per-rule disable toggles (`PATCH /rules/disable`)
 - Tools for `tcp-concurrent`, `find-process-mode`, `log-level`, DNS / FakeIP cache flush, DNS lookup, and live logs
+- Material Design 3 Expressive login page for secret-protected controllers (auto-gates streams until authenticated, with Sign out in Tools)
 - Light / dark / system theme, color presets, and English / 简体中文 / 日本語
 
 ## Development
