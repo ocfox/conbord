@@ -2,17 +2,39 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ededf6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0e12" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>conbord</title>
     <script>
       (() => {
         try {
           const root = document.documentElement;
+          const t = localStorage.getItem("conbord.theme") || "system";
+          const d =
+            t === "dark" ||
+            (t === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          root.dataset.theme = d ? "dark" : "light";
           root.dataset.sidebar =
             localStorage.getItem("conbord.sidebar") === "collapsed"
               ? "collapsed"
               : "expanded";
+          const raw = localStorage.getItem("conbord.md3vars.v2");
+          let canvasColor = d ? "#0d0e12" : "#ededf6";
+          if (raw) {
+            const v = JSON.parse(raw);
+            const r = root.style;
+            for (const k in v) r.setProperty(k, v[k]);
+            if (v["--md-canvas"]) canvasColor = v["--md-canvas"];
+          }
+          const metas = document.querySelectorAll('meta[name="theme-color"]');
+          if (metas[0]) {
+            metas[0].removeAttribute("media");
+            metas[0].setAttribute("content", canvasColor);
+            for (let i = 1; i < metas.length; i++) metas[i].remove();
+          }
         } catch (_e) {}
       })();
     </script>

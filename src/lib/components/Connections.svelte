@@ -60,6 +60,7 @@
     <div class="flex flex-wrap items-center gap-3">
       <SegmentedControl
         compact
+        ariaLabel={t.navConnections}
         value={tab}
         onchange={(v) => (tab = v)}
         options={[
@@ -69,6 +70,7 @@
       />
       <SegmentedControl
         compact
+        ariaLabel={t.newest}
         value={sortBy}
         onchange={(v) => (sortBy = v)}
         options={[
@@ -94,7 +96,7 @@
           onclick={onCloseAll}
           {@attach ripple}
           {@attach elasticPress}
-          class="md-state md-focus inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--md-danger-container)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--md-danger)]"
+          class="md-state md-focus inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--md-danger-container)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--md-on-danger-container)]"
         >
           <Trash2 class="h-3.5 w-3.5" />
           {t.closeAll}
@@ -135,7 +137,7 @@
             {const reg = $derived(inferRegion(exit))}
             <tr
               onclick={() => onInspect(c, tab === "live")}
-              class="h-[48px] cursor-pointer border-t border-[var(--md-outline)] transition-colors hover:bg-[var(--md-surface-low)]"
+              class="md-row-hover h-[48px] cursor-pointer border-t border-[var(--md-outline-variant)] transition-colors duration-[var(--md-motion-effects-fast-dur)]"
             >
               <td class="truncate py-2 pr-3 pl-2 font-medium">
                 {c.metadata.process || c.metadata.sourceIP}

@@ -11,21 +11,26 @@
   let flipping = $state(false);
   let flipTimer: number | undefined;
 
+  $effect(() => {
+    return () => {
+      if (flipTimer !== undefined) window.clearTimeout(flipTimer);
+    };
+  });
+
   function toggle() {
     if (disabled) return;
     flipping = true;
-    clearTimeout(flipTimer);
+    window.clearTimeout(flipTimer);
     flipTimer = window.setTimeout(() => {
       flipping = false;
     }, 220);
     onchange(!checked);
   }
 
-  // Exact prism_ui/lib/switch.dart proportions: 52x32 track, 24 resting thumb,
-  // 34x22 mid-toggle stretch, ~38x34 lifted white pill on hold!
+  // M3 Expressive / tactile proportions: 52x32 track, 24 resting thumb,
+  // 32x22 mid-toggle stretch, 38x34 lifted pill on hold.
   const thumbWidth = $derived(pressed ? (flipping ? 42 : 38) : flipping ? 32 : 24);
   const thumbHeight = $derived(pressed ? 34 : flipping ? 22 : 24);
-  // Center along track: left = 16, right = 36 (trackWidth=52, trackHeight=32)
   const centerX = $derived(checked ? 36 : 16);
   const thumbLeft = $derived(centerX - thumbWidth / 2);
 </script>
@@ -43,7 +48,7 @@
   onpointerup={() => (pressed = false)}
   onpointercancel={() => (pressed = false)}
   onpointerleave={() => (pressed = false)}
-  class="md-focus relative inline-flex h-[32px] w-[52px] shrink-0 cursor-pointer items-center overflow-visible rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-45"
+  class="md-focus relative inline-flex h-[32px] w-[52px] shrink-0 cursor-pointer items-center overflow-visible rounded-full transition-colors duration-[var(--md-motion-effects-default-dur)] [transition-timing-function:var(--md-motion-effects-default)] disabled:cursor-not-allowed disabled:opacity-45"
   style:background={checked ? "var(--md-primary)" : "var(--md-surface-highest)"}
 >
   <span

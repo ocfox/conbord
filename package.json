@@ -1,7 +1,7 @@
 {
   "name": "conbord",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
@@ -13,6 +13,7 @@
     "@lucide/svelte": "^1.95.0",
     "@material/material-color-utilities": "^0.4.0",
     "circle-flags": "^2.8.3",
+    "material-shapes-ts": "^0.3.0",
     "svelte": "^5.63.0"
   },
   "devDependencies": {

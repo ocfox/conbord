@@ -57,10 +57,24 @@
     saveEnabledServices,
   } from "./lib/services";
   import {
-    COLOR_STYLES,
-    type ColorStyle,
+    type ColorSchemeStyle,
+    type ContrastMode,
+    DEFAULT_CONTRAST,
+    DEFAULT_SCHEME,
+    DEFAULT_SEED,
+    DEFAULT_THEME,
+    STORAGE_CONTRAST,
+    STORAGE_SCHEME,
+    STORAGE_SEED,
+    STORAGE_SIDEBAR,
+    STORAGE_THEME,
+    type ThemeMode,
     applyMd3Theme,
+    normalizeContrast,
+    normalizeScheme,
     normalizeSeed,
+    normalizeTheme,
+    resolveDark,
   } from "./lib/md3";
   import { elasticPress, ripple } from "./lib/actions";
   import AccentPicker from "./lib/components/AccentPicker.svelte";
@@ -73,33 +87,32 @@
   import Tools from "./lib/components/Tools.svelte";
 
   type Page = "dashboard" | "proxies" | "rules" | "connections" | "tools";
-  type Theme = "light" | "dark" | "system";
 
   const HISTORY_LEN = 36;
+  const paletteDialogId = $props.id();
 
   let page = $state<Page>("dashboard");
-  let collapsed = $state(localStorage.getItem("conbord.sidebar") === "collapsed");
+  let collapsed = $state(localStorage.getItem(STORAGE_SIDEBAR) === "collapsed");
   let lang = $state<Lang>(detectLang());
-  let theme = $state<Theme>(
-    (() => {
-      const s = localStorage.getItem("conbord.theme");
-      return s === "light" || s === "dark" ? s : "system";
-    })(),
-  );
+  let theme = $state<ThemeMode>(normalizeTheme(localStorage.getItem(STORAGE_THEME)));
   let seed = $state<string>(
-    (() => {
-      const s = localStorage.getItem("conbord.seed") ?? localStorage.getItem("conbord.accent");
-      return normalizeSeed(s);
-    })(),
+    normalizeSeed(
+      localStorage.getItem(STORAGE_SEED) ??
+        localStorage.getItem("conbord.seed") ??
+        localStorage.getItem("conbord.accent") ??
+        DEFAULT_SEED,
+    ),
   );
-  let styleMode = $state<ColorStyle>(
-    (() => {
-      const s = localStorage.getItem("conbord.style");
-      return COLOR_STYLES.some((p) => p.id === s) ? (s as ColorStyle) : "vivid";
-    })(),
+  let scheme = $state<ColorSchemeStyle>(
+    normalizeScheme(localStorage.getItem(STORAGE_SCHEME) ?? DEFAULT_SCHEME),
+  );
+  let contrast = $state<ContrastMode>(
+    normalizeContrast(localStorage.getItem(STORAGE_CONTRAST) ?? DEFAULT_CONTRAST),
   );
   let paletteOpen = $state(false);
   let paletteEl: HTMLDivElement | undefined = $state();
+  let paletteTriggerEl: HTMLButtonElement | undefined = $state();
+  let paletteDialogEl: HTMLDivElement | undefined = $state();
   let settings = $state<ApiSettings>(loadApiSettings());
 
   const t = $derived(DICTS[lang]);
@@ -176,8 +189,9 @@
   // Persist sidebar collapsed state & gate transitions until after first paint
   $effect(() => {
     const root = document.documentElement;
-    root.dataset.sidebar = collapsed ? "collapsed" : "expanded";
-    localStorage.setItem("conbord.sidebar", collapsed ? "collapsed" : "expanded");
+    const next = collapsed ? "collapsed" : "expanded";
+    root.dataset.sidebar = next;
+    localStorage.setItem(STORAGE_SIDEBAR, next);
   });
 
   $effect(() => {
@@ -193,19 +207,13 @@
     document.documentElement.lang = lang === "zh" ? "zh-CN" : lang === "ja" ? "ja" : "en";
   });
 
-  // Apply theme, HCT seed color, and prism_ui ColorStyle
+  // Apply theme, HCT seed color, scheme, and contrast (M3 Expressive Spec 2025)
   $effect(() => {
-    localStorage.setItem("conbord.theme", theme);
-    localStorage.setItem("conbord.seed", seed);
-    localStorage.setItem("conbord.style", styleMode);
-    const apply = () => {
-      const dark =
-        theme === "dark" ||
-        (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-      document.documentElement.dataset.theme = dark ? "dark" : "light";
-      document.documentElement.dataset.style = styleMode;
-      applyMd3Theme(seed, dark, styleMode);
-    };
+    localStorage.setItem(STORAGE_THEME, theme);
+    localStorage.setItem(STORAGE_SEED, seed);
+    localStorage.setItem(STORAGE_SCHEME, scheme);
+    localStorage.setItem(STORAGE_CONTRAST, contrast);
+    const apply = () => applyMd3Theme(seed, resolveDark(theme), scheme, contrast);
     apply();
     if (theme === "system") {
       const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -214,14 +222,25 @@
     }
   });
 
+  function closePalette(restoreFocus = false) {
+    paletteOpen = false;
+    if (restoreFocus) {
+      queueMicrotask(() => paletteTriggerEl?.focus());
+    }
+  }
+
   // Close palette popover on outside click / Escape
   $effect(() => {
     if (!paletteOpen) return;
+    queueMicrotask(() => paletteDialogEl?.focus());
     const onDown = (e: PointerEvent) => {
-      if (paletteEl && !paletteEl.contains(e.target as Node)) paletteOpen = false;
+      if (paletteEl && !paletteEl.contains(e.target as Node)) closePalette(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") paletteOpen = false;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closePalette(true);
+      }
     };
     window.addEventListener("pointerdown", onDown);
     window.addEventListener("keydown", onKey);
@@ -684,21 +703,21 @@
 {#snippet moonIcon()}<Moon class="h-3.5 w-3.5" />{/snippet}
 {#snippet autoIcon()}<Monitor class="h-3.5 w-3.5" />{/snippet}
 
-{#snippet navIcon(id: Page)}
+{#snippet navIcon(id: Page, active = false)}
   {#if id === "dashboard"}
-    <LayoutGrid class="h-[18px] w-[18px]" />
+    <LayoutGrid class="h-[18px] w-[18px]" strokeWidth={active ? 2.3 : 1.9} />
   {:else if id === "proxies"}
-    <Globe class="h-[18px] w-[18px]" />
+    <Globe class="h-[18px] w-[18px]" strokeWidth={active ? 2.3 : 1.9} />
   {:else if id === "rules"}
-    <GitBranch class="h-[18px] w-[18px]" />
+    <GitBranch class="h-[18px] w-[18px]" strokeWidth={active ? 2.3 : 1.9} />
   {:else if id === "connections"}
-    <Activity class="h-[18px] w-[18px]" />
+    <Activity class="h-[18px] w-[18px]" strokeWidth={active ? 2.3 : 1.9} />
   {:else}
-    <Briefcase class="h-[18px] w-[18px]" />
+    <Briefcase class="h-[18px] w-[18px]" strokeWidth={active ? 2.3 : 1.9} />
   {/if}
 {/snippet}
 
-<div class="flex h-full w-full overflow-hidden bg-[var(--md-canvas)] text-[var(--md-on-surface)] md:bg-[var(--md-sidebar)]">
+<div class="flex h-dvh min-h-dvh w-full overflow-hidden bg-[var(--md-canvas)] text-[var(--md-on-surface)] md:bg-[var(--md-sidebar)]">
   <!-- Desktop Sidebar (CSS-driven state to prevent refresh flash & icon jump) -->
   <aside
     class="app-sidebar hidden shrink-0 flex-col overflow-hidden bg-[var(--md-sidebar)] px-2.5 py-2.5 md:flex"
@@ -708,12 +727,15 @@
         type="button"
         onclick={() => (collapsed = !collapsed)}
         {@attach ripple}
-        class="md-state md-focus grid h-9 w-[44px] shrink-0 cursor-pointer place-items-center rounded-[10px] text-[var(--md-on-surface-muted)]"
+        {@attach elasticPress}
         title={collapsed ? t.expandSidebar : t.collapseSidebar}
+        aria-label={collapsed ? t.expandSidebar : t.collapseSidebar}
+        aria-expanded={!collapsed}
+        class="md-state md-focus grid h-9 w-[44px] shrink-0 cursor-pointer place-items-center rounded-full border-none bg-transparent text-[var(--md-on-surface-muted)]"
       >
         <PanelLeft class="h-[18px] w-[18px]" />
       </button>
-      <span class="sidebar-label truncate pl-1 text-[14px] font-bold tracking-[-0.02em] whitespace-nowrap text-[var(--md-on-surface-muted)]">
+      <span class="sidebar-label truncate pl-1 text-[14px] font-bold tracking-[-0.015em] whitespace-nowrap text-[var(--md-on-surface)]">
         conbord
       </span>
     </div>
@@ -726,28 +748,23 @@
           onclick={() => (page = item.id)}
           {@attach ripple}
           title={collapsed ? item.label : undefined}
-          class="md-state md-focus relative flex h-[40px] w-full shrink-0 cursor-pointer items-center overflow-hidden rounded-[var(--md-nav-radius)] px-0 text-[13.5px] transition-colors duration-150 {active
-            ? 'bg-[var(--md-nav-active)] font-semibold text-[var(--md-on-surface)]'
+          aria-current={active ? "page" : undefined}
+          class="md-state md-focus relative flex h-[44px] w-full shrink-0 cursor-pointer items-center overflow-hidden rounded-full px-0 text-[13.5px] transition-colors duration-[var(--md-motion-effects-fast-dur)] [transition-timing-function:var(--md-motion-effects-fast)] {active
+            ? 'bg-[var(--md-secondary-container)] font-semibold text-[var(--md-on-secondary-container)]'
             : 'font-medium text-[var(--md-on-surface-muted)] hover:text-[var(--md-on-surface)]'}"
         >
-          {#if active}
-            <span
-              aria-hidden="true"
-              class="md-indicator absolute top-1/2 left-0 h-[16px] w-[3px] -translate-y-1/2 rounded-r-full bg-[var(--md-primary)]"
-            ></span>
-          {/if}
-          <span class="grid h-[40px] w-[44px] shrink-0 place-items-center">{@render navIcon(item.id)}</span>
+          <span class="grid h-[44px] w-[44px] shrink-0 place-items-center">{@render navIcon(item.id, active)}</span>
           <span class="sidebar-label truncate pr-3 whitespace-nowrap">{item.label}</span>
         </button>
       {/each}
     </nav>
 
-    <div class="sidebar-footer mt-2">
+    <div class="sidebar-footer mt-2 border-t border-[var(--md-outline-variant)] pt-2">
       <div>
         <button
           type="button"
           onclick={() => (page = "tools")}
-          class="md-state md-focus flex h-[38px] w-full cursor-pointer items-center overflow-hidden rounded-[var(--md-nav-radius)] px-0 text-[12px] whitespace-nowrap text-[var(--md-on-surface-subtle)]"
+          class="md-state md-focus flex h-[38px] w-full cursor-pointer items-center overflow-hidden rounded-full px-0 text-[11.5px] whitespace-nowrap text-[var(--md-on-surface-subtle)]"
         >
           <span class="grid h-[38px] w-[44px] shrink-0 place-items-center">
             <Wrench class="h-3.5 w-3.5" />
@@ -760,29 +777,42 @@
 
   <!-- Main Content -->
   <div class="flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--md-canvas)] md:rounded-l-[28px]">
-    <header class="flex h-[68px] shrink-0 items-center justify-between px-6 md:rounded-tl-[28px]">
-      <h1 class="text-[24px] leading-[30px] font-bold tracking-[-0.025em]">
+    <header class="relative z-30 flex h-[64px] shrink-0 items-center justify-between gap-4 px-4 sm:px-6 md:rounded-tl-[28px]">
+      <h1 class="truncate text-[22px] leading-[28px] font-bold tracking-[-0.025em]">
         {pageTitle}
       </h1>
-      <div class="flex items-center gap-2.5">
-        <div bind:this={paletteEl} class="relative">
+      <div class="flex items-center gap-2">
+        <div bind:this={paletteEl} class="relative z-40">
           <button
+            bind:this={paletteTriggerEl}
             type="button"
             onclick={() => (paletteOpen = !paletteOpen)}
             {@attach ripple}
             {@attach elasticPress}
             title={t.themeButton}
-            aria-label={t.themeButton}
-            class="md-state md-focus grid h-10 w-10 cursor-pointer place-items-center rounded-full bg-[var(--md-surface)] text-[var(--md-on-surface-muted)] shadow-[var(--md-card-shadow)] hover:text-[var(--md-primary)]"
+            aria-label={t.appearanceSettings}
+            aria-expanded={paletteOpen}
+            aria-controls={paletteDialogId}
+            class="md-state md-focus grid h-10 w-10 cursor-pointer place-items-center rounded-full border-none bg-[var(--md-surface)] text-[var(--md-on-surface-muted)] shadow-[var(--md-card-shadow)] transition-colors duration-[var(--md-motion-effects-default-dur)] [transition-timing-function:var(--md-motion-effects-default)] hover:text-[var(--md-primary)]"
           >
             <Palette class="h-[18px] w-[18px]" />
           </button>
           {#if paletteOpen}
-            <div class="md-modal-enter absolute top-12 right-0 z-40 flex w-[296px] flex-col gap-3 rounded-[24px] bg-[var(--md-surface)] p-4 shadow-[var(--md-modal-shadow)]">
-              <div class="text-[13px] font-bold tracking-[-0.01em]">{t.appearance}</div>
+            <div
+              bind:this={paletteDialogEl}
+              id={paletteDialogId}
+              role="dialog"
+              tabindex="-1"
+              aria-label={t.appearanceSettings}
+              class="md-modal-enter absolute top-12 right-0 z-50 flex w-[min(320px,calc(100vw-2rem))] origin-top-right flex-col gap-3 rounded-[28px] bg-[var(--md-surface)] p-4 shadow-[var(--md-modal-shadow)] outline-none transition-colors duration-[var(--md-motion-effects-default-dur)] [transition-timing-function:var(--md-motion-effects-default)]"
+            >
+              <div class="text-[14px] font-bold tracking-[-0.01em] text-[var(--md-on-surface)]">
+                {t.appearance}
+              </div>
               <SegmentedControl
                 compact
                 fullWidth
+                ariaLabel={t.themeMode}
                 value={theme}
                 onchange={(v) => (theme = v)}
                 options={[
@@ -791,26 +821,35 @@
                   { value: "system", label: t.auto, icon: autoIcon },
                 ]}
               />
-              <SegmentedControl
-                compact
-                fullWidth
-                value={lang}
-                onchange={(v) => (lang = v)}
-                options={[
-                  { value: "en", label: "EN" },
-                  { value: "zh", label: "中文" },
-                  { value: "ja", label: "日本語" },
-                ]}
-              />
-              <div class="flex flex-col gap-2 rounded-[18px] bg-[var(--md-surface-low)] p-3">
-                <span class="text-[12px] font-medium text-[var(--md-on-surface-muted)]">
+              <div class="flex flex-col gap-1.5 rounded-[20px] bg-[var(--md-surface-low)] p-3 transition-colors duration-[var(--md-motion-effects-default-dur)] [transition-timing-function:var(--md-motion-effects-default)]">
+                <span class="text-[11px] font-semibold text-[var(--md-on-surface-subtle)]">
+                  {t.language}
+                </span>
+                <SegmentedControl
+                  compact
+                  fullWidth
+                  ariaLabel={t.language}
+                  value={lang}
+                  onchange={(v) => (lang = v)}
+                  options={[
+                    { value: "en", label: "EN" },
+                    { value: "zh", label: "中文" },
+                    { value: "ja", label: "日本語" },
+                  ]}
+                />
+              </div>
+              <div class="flex flex-col gap-2 rounded-[20px] bg-[var(--md-surface-low)] p-3 transition-colors duration-[var(--md-motion-effects-default-dur)] [transition-timing-function:var(--md-motion-effects-default)]">
+                <span class="text-[12px] font-semibold text-[var(--md-on-surface-muted)]">
                   {t.seedColorStyle}
                 </span>
                 <AccentPicker
+                  {t}
                   {seed}
-                  {styleMode}
+                  {scheme}
+                  {contrast}
                   onSeed={(v) => (seed = v)}
-                  onStyle={(v) => (styleMode = v)}
+                  onScheme={(v) => (scheme = v)}
+                  onContrast={(v) => (contrast = v)}
                 />
               </div>
             </div>
@@ -826,16 +865,17 @@
           {@attach ripple}
           {@attach elasticPress}
           title={connected ? t.connectedRefresh : t.disconnected}
-          class="md-state md-focus grid h-10 w-10 cursor-pointer place-items-center rounded-full {connected
+          aria-label={connected ? t.connectedRefresh : t.disconnected}
+          class="md-state md-focus grid h-10 w-10 cursor-pointer place-items-center rounded-full border-none {connected
             ? 'bg-[var(--md-mint)] text-[var(--md-on-mint)]'
-            : 'bg-[var(--md-danger-container)] text-[var(--md-danger)]'}"
+            : 'bg-[var(--md-danger-container)] text-[var(--md-on-danger-container)]'}"
         >
           <Check class="h-[18px] w-[18px]" strokeWidth={2.6} />
         </button>
       </div>
     </header>
 
-    <main class="flex-1 overflow-y-auto px-6 pb-20 md:pb-6">
+    <main class="flex-1 overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom,0px)+5.75rem)] sm:px-6 md:pb-6">
       {#if page === "dashboard"}
         <Dashboard
           {t}
@@ -916,9 +956,11 @@
           {theme}
           onChangeTheme={(v) => (theme = v)}
           {seed}
-          {styleMode}
+          {scheme}
+          {contrast}
           onChangeSeed={(v) => (seed = v)}
-          onChangeStyle={(v) => (styleMode = v)}
+          onChangeScheme={(v) => (scheme = v)}
+          onChangeContrast={(v) => (contrast = v)}
           {logs}
           {logLevel}
           onChangeLogLevel={handleChangeLogLevel}
@@ -943,11 +985,11 @@
       />
     {/if}
 
-    <!-- Mobile Floating Bottom Dock -->
-    <div class="pointer-events-none fixed inset-x-0 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-20 flex justify-center px-4 md:hidden">
+    <!-- Mobile Flexible Navigation Bar (M3 Expressive: 5 destinations, 64px height, secondaryContainer pill, secondary active label) -->
+    <div class="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] z-30 flex justify-center px-3 md:hidden">
       <nav
-        class="pointer-events-auto flex w-full max-w-[400px] items-center justify-around gap-0.5 rounded-full border border-[var(--md-outline)] p-1.5 shadow-[var(--md-modal-shadow)] backdrop-blur-2xl backdrop-saturate-150"
-        style:background="color-mix(in oklch, var(--md-surface) 62%, transparent)"
+        aria-label={t.navDashboard}
+        class="pointer-events-auto flex h-[64px] w-full max-w-[390px] items-center justify-around rounded-full bg-[var(--md-surface-high)] px-2 shadow-[var(--md-modal-shadow)]"
       >
         {#each navItems as item (item.id)}
           {const active = $derived(page === item.id)}
@@ -955,12 +997,19 @@
             type="button"
             onclick={() => (page = item.id)}
             {@attach ripple}
-            class="md-state flex flex-1 cursor-pointer flex-col items-center gap-0.5 rounded-full px-2 py-1.5 text-[10.5px] font-medium transition-colors {active
-              ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]'
-              : 'text-[var(--md-on-surface-muted)] hover:text-[var(--md-on-surface)]'}"
+            aria-current={active ? "page" : undefined}
+            class="md-state md-focus flex h-full flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-full px-1 text-[11px] leading-none transition-colors duration-[var(--md-motion-effects-fast-dur)] [transition-timing-function:var(--md-motion-effects-fast)] {active
+              ? 'font-semibold text-[var(--md-secondary)]'
+              : 'font-medium text-[var(--md-on-surface-muted)] hover:text-[var(--md-on-surface)]'}"
           >
-            {@render navIcon(item.id)}
-            <span>{item.label.split(" ")[0]}</span>
+            <span
+              class="grid h-[30px] w-[52px] place-items-center rounded-full [transition-property:background-color,color,transform] [transition-duration:var(--md-motion-effects-fast-dur),var(--md-motion-effects-fast-dur),var(--md-motion-spatial-fast-dur)] [transition-timing-function:var(--md-motion-effects-fast),var(--md-motion-effects-fast),var(--md-motion-spatial-fast)] {active
+                ? 'bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]'
+                : 'bg-transparent text-inherit'}"
+            >
+              {@render navIcon(item.id, active)}
+            </span>
+            <span class="truncate">{item.label.split(" ")[0]}</span>
           </button>
         {/each}
       </nav>

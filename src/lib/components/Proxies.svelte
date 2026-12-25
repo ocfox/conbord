@@ -8,6 +8,7 @@
   } from "../api";
   import { type Dict } from "../i18n";
   import { elasticPress, ripple } from "../actions";
+  import LoadingIndicator from "./LoadingIndicator.svelte";
   import RegionBadge from "./RegionBadge.svelte";
 
   interface Props {
@@ -63,9 +64,9 @@
       onclick={() => (selectedGroup = "all")}
       {@attach ripple}
       {@attach elasticPress}
-      class="md-state cursor-pointer rounded-full px-4 py-1.5 text-[13.5px] font-medium {selectedGroup === 'all'
+      class="md-state cursor-pointer rounded-full px-4 py-1.5 text-[13.5px] font-semibold {selectedGroup === 'all'
         ? 'md-focus-on-primary bg-[var(--md-primary)] text-[var(--md-on-primary)]'
-        : 'md-focus border border-[var(--md-outline)] bg-[var(--md-surface)] text-[var(--md-on-surface-muted)]'}"
+        : 'md-focus bg-[var(--md-surface)] text-[var(--md-on-surface-muted)] shadow-[var(--md-card-shadow)] hover:text-[var(--md-on-surface)]'}"
     >
       {t.allGroups}
     </button>
@@ -75,9 +76,9 @@
         onclick={() => (selectedGroup = g.name)}
         {@attach ripple}
         {@attach elasticPress}
-        class="md-state cursor-pointer rounded-full px-4 py-1.5 text-[13.5px] font-medium {selectedGroup === g.name
+        class="md-state cursor-pointer rounded-full px-4 py-1.5 text-[13.5px] font-semibold {selectedGroup === g.name
           ? 'md-focus-on-primary bg-[var(--md-primary)] text-[var(--md-on-primary)]'
-          : 'md-focus border border-[var(--md-outline)] bg-[var(--md-surface)] text-[var(--md-on-surface-muted)]'}"
+          : 'md-focus bg-[var(--md-surface)] text-[var(--md-on-surface-muted)] shadow-[var(--md-card-shadow)] hover:text-[var(--md-on-surface)]'}"
       >
         {g.name}
       </button>
@@ -101,7 +102,7 @@
             <button
               type="button"
               onclick={() => onClearPin(g.name)}
-              class="md-state md-focus inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--md-primary-container)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--md-on-primary-container)]"
+              class="md-state md-focus inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--md-secondary-container)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--md-on-secondary-container)]"
               title={t.clearPin}
             >
               <PinOff class="h-3 w-3" />
@@ -117,11 +118,16 @@
           <button
             type="button"
             onclick={() => onTestGroup(g.name)}
+            disabled={testingGroup === g.name}
             {@attach ripple}
             {@attach elasticPress}
             class="md-state md-focus inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--md-surface-high)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--md-on-surface)]"
           >
-            <RefreshCw class="h-3.5 w-3.5 {testingGroup === g.name ? 'animate-spin' : ''}" />
+            {#if testingGroup === g.name}
+              <LoadingIndicator size={16} label={t.test} />
+            {:else}
+              <RefreshCw class="h-3.5 w-3.5" />
+            {/if}
             {t.test}
           </button>
         </div>
@@ -146,22 +152,22 @@
             }}
             {@attach ripple}
             {@attach elasticPress}
-            class="md-state md-focus flex cursor-pointer flex-col justify-between rounded-[20px] border p-3.5 {active
-              ? 'border-[var(--md-primary)] bg-[var(--md-primary-container)]/60 text-[var(--md-on-surface)]'
-              : 'border-[var(--md-outline)] bg-[var(--md-surface-low)] text-[var(--md-on-surface)]'}"
+            class="md-state md-focus flex cursor-pointer flex-col justify-between rounded-[20px] p-3.5 {active
+              ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]'
+              : 'bg-[var(--md-surface-low)] text-[var(--md-on-surface)]'}"
           >
             <div class="flex items-start justify-between gap-2">
               <div class="flex min-w-0 items-center gap-2.5">
                 <RegionBadge code={reg.code} />
                 <div class="min-w-0">
                   <div class="truncate text-[14px] font-semibold">{memberName}</div>
-                  <div class="text-[11px] text-[var(--md-on-surface-subtle)]">
+                  <div class="text-[11px] {active ? 'text-[var(--md-on-primary-container)]/75' : 'text-[var(--md-on-surface-subtle)]'}">
                     {entry?.type ?? "Outbound"}
                   </div>
                 </div>
               </div>
               {#if active && g.fixed === memberName}
-                <Pin class="h-3.5 w-3.5 shrink-0 text-[var(--md-primary)]" />
+                <Pin class="h-3.5 w-3.5 shrink-0 text-[var(--md-on-primary-container)]" />
               {:else if active}
                 <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--md-primary)]"></span>
               {/if}
@@ -174,15 +180,15 @@
                   e.stopPropagation();
                   onTestNode(memberName);
                 }}
-                class="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--md-surface)] px-2 py-0.5 text-[11.5px] font-semibold transition-colors hover:bg-[var(--md-surface-high)]"
+                class="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--md-surface)] px-2 py-0.5 text-[11.5px] font-semibold transition-colors duration-[var(--md-motion-effects-fast-dur)] hover:bg-[var(--md-surface-high)]"
                 title={t.testLatency}
               >
                 <Zap class="h-3 w-3 text-[var(--md-on-surface-subtle)]" />
                 <span
                   class="tabular {tone === 'good'
-                    ? 'text-[#16a34a]'
+                    ? 'text-[var(--md-mint)]'
                     : tone === 'warn'
-                      ? 'text-[#d97706]'
+                      ? 'text-[var(--md-amber)]'
                       : tone === 'bad'
                         ? 'text-[var(--md-danger)]'
                         : 'text-[var(--md-on-surface-subtle)]'}"
@@ -191,12 +197,12 @@
                 </span>
               </button>
 
-              <div class="h-1.5 w-14 overflow-hidden rounded-full bg-[var(--md-surface-highest)]">
+              <div class="h-1.5 w-14 overflow-hidden rounded-full {active ? 'bg-[var(--md-surface)]/70' : 'bg-[var(--md-surface-highest)]'}">
                 <div
-                  class="h-full rounded-full transition-[width] duration-300 {tone === 'good'
-                    ? 'bg-[#22c55e]'
+                  class="h-full rounded-full transition-[width] duration-[var(--md-motion-spatial-fast-dur)] [transition-timing-function:var(--md-motion-spatial-fast)] {tone === 'good'
+                    ? 'bg-[var(--md-mint)]'
                     : tone === 'warn'
-                      ? 'bg-[#f59e0b]'
+                      ? 'bg-[var(--md-amber)]'
                       : tone === 'bad'
                         ? 'bg-[var(--md-danger)]'
                         : 'bg-transparent'}"

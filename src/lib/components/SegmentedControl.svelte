@@ -14,6 +14,8 @@
     onchange: (next: T) => void;
     compact?: boolean;
     fullWidth?: boolean;
+    iconOnly?: boolean;
+    ariaLabel?: string;
   }
 
   let {
@@ -22,12 +24,13 @@
     onchange,
     compact = false,
     fullWidth = false,
+    iconOnly = false,
+    ariaLabel,
   }: Props = $props();
 
   let containerEl: HTMLDivElement | undefined = $state();
   const btnEls: Record<string, HTMLButtonElement | undefined> = $state({});
 
-  // Spring physics parameters straight from prism_ui/lib/segmented_control.dart
   const SLIDE_K = 240.25;
   const SLIDE_C = 26.35;
   const STRETCH_GAIN = 1.1e-4;
@@ -44,6 +47,13 @@
   let rafId = 0;
   let lastTs = 0;
 
+  function prefersReducedMotion(): boolean {
+    return (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
   function step(ts: number) {
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
@@ -56,7 +66,6 @@
       velWidth += (SLIDE_K * (targetWidth - curWidth) - SLIDE_C * velWidth) * h;
       curWidth += velWidth * h;
     }
-    // Constant-area velocity stretch (clamped nicely for crisp web feel)
     const speed = Math.abs(velLeft);
     stretchX = Math.min(1.14, 1 + STRETCH_GAIN * speed);
 
@@ -83,7 +92,11 @@
     if (!el) return;
     targetLeft = el.offsetLeft;
     targetWidth = el.offsetWidth;
-    if (!ready || instant) {
+    if (!ready || instant || prefersReducedMotion()) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       curLeft = targetLeft;
       curWidth = targetWidth;
       velLeft = 0;
@@ -96,6 +109,16 @@
       lastTs = 0;
       rafId = requestAnimationFrame(step);
     }
+  }
+
+  function onKeydown(e: KeyboardEvent, idx: number) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const delta = e.key === "ArrowRight" ? 1 : -1;
+    const nextIdx = (idx + delta + options.length) % options.length;
+    const nextOpt = options[nextIdx];
+    onchange(nextOpt.value);
+    btnEls[nextOpt.value]?.focus();
   }
 
   const labelKey = $derived(options.map((o) => `${o.value}:${o.label}`).join("|"));
@@ -127,36 +150,54 @@
 
 <div
   bind:this={containerEl}
-  class="relative items-center rounded-full bg-[var(--md-surface-low)] p-1 {fullWidth
+  role="radiogroup"
+  aria-label={ariaLabel}
+  class="relative items-center rounded-full bg-[var(--md-surface-low)] p-1 transition-colors duration-[var(--md-motion-effects-default-dur)] [transition-timing-function:var(--md-motion-effects-default)] {fullWidth
     ? 'flex w-full'
     : 'inline-flex'} {compact ? 'gap-0.5' : 'gap-1'}"
 >
   <span
     aria-hidden="true"
-    class="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-[var(--md-primary)]"
+    class="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-[var(--md-primary)] transition-[background-color,box-shadow] duration-[var(--md-motion-effects-default-dur)] [transition-timing-function:var(--md-motion-effects-default)]"
     style:width="{curWidth}px"
     style:opacity={ready ? 1 : 0}
     style:transform="translate3d({curLeft}px, 0, 0) scale({stretchX}, {stretchY})"
     style:box-shadow="0 2px 10px color-mix(in oklch, var(--md-primary) 26%, transparent)"
   ></span>
 
-  {#each options as opt (opt.value)}
+  {#each options as opt, idx (opt.value)}
     {const active = $derived(opt.value === value)}
     <button
       bind:this={btnEls[opt.value]}
       type="button"
+      role="radio"
+      aria-checked={active}
+      aria-label={iconOnly ? opt.label : undefined}
+      title={iconOnly ? opt.label : undefined}
+      tabindex={active ? 0 : -1}
       onclick={() => onchange(opt.value)}
+      onkeydown={(e) => onKeydown(e, idx)}
       {@attach ripple}
-      class="md-state relative z-10 inline-flex h-[34px] cursor-pointer items-center justify-center gap-1.5 rounded-full text-center font-semibold whitespace-nowrap transition-colors duration-200 {fullWidth
-        ? 'min-w-0 flex-1'
-        : 'min-w-[50px]'} {compact ? 'px-3.5 text-[12.5px]' : 'px-4 text-[13px]'} {active
-        ? 'md-focus-on-primary text-[var(--md-on-primary)]'
+      class="md-state relative z-10 inline-flex h-[34px] cursor-pointer items-center justify-center gap-1.5 rounded-full text-center font-semibold whitespace-nowrap transition-colors duration-[var(--md-motion-effects-default-dur)] [transition-timing-function:var(--md-motion-effects-default)] {iconOnly
+        ? 'w-[34px] p-0'
+        : fullWidth
+          ? 'min-w-0 flex-1'
+          : 'min-w-[50px]'} {iconOnly
+        ? ''
+        : compact
+          ? 'px-3 text-[12px]'
+          : 'px-4 text-[13px]'} {active
+        ? ready
+          ? 'md-focus-on-primary text-[var(--md-on-primary)]'
+          : 'md-focus-on-primary bg-[var(--md-primary)] text-[var(--md-on-primary)] shadow-[0_2px_10px_color-mix(in_oklch,var(--md-primary)_26%,transparent)]'
         : 'md-focus text-[var(--md-on-surface-muted)] hover:text-[var(--md-on-surface)]'}"
     >
       {#if opt.icon}
         {@render opt.icon()}
       {/if}
-      <span class="leading-none">{opt.label}</span>
+      {#if !iconOnly}
+        <span class="leading-none">{opt.label}</span>
+      {/if}
     </button>
   {/each}
 </div>

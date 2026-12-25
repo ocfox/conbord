@@ -1,17 +1,27 @@
 <script lang="ts">
   import { Pipette } from "@lucide/svelte";
-  import { ACCENT_PRESETS, COLOR_STYLES, type ColorStyle } from "../md3";
-  import { elasticPress } from "../actions";
+  import { elasticPress, ripple } from "../actions";
+  import { type Dict } from "../i18n";
+  import {
+    ACCENT_PRESETS,
+    COLOR_SCHEMES,
+    CONTRAST_MODES,
+    type ColorSchemeStyle,
+    type ContrastMode,
+  } from "../md3";
   import SegmentedControl from "./SegmentedControl.svelte";
 
   interface Props {
+    t: Dict;
     seed: string;
-    styleMode: ColorStyle;
+    scheme: ColorSchemeStyle;
+    contrast: ContrastMode;
     onSeed: (hex: string) => void;
-    onStyle: (next: ColorStyle) => void;
+    onScheme: (next: ColorSchemeStyle) => void;
+    onContrast: (next: ContrastMode) => void;
   }
 
-  let { seed, styleMode, onSeed, onStyle }: Props = $props();
+  let { t, seed, scheme, contrast, onSeed, onScheme, onContrast }: Props = $props();
 
   const normalized = $derived(seed.toLowerCase());
   const isCustom = $derived(
@@ -20,16 +30,17 @@
 </script>
 
 <div class="flex flex-col gap-3">
-  <div class="flex flex-wrap items-center gap-2">
+  <div role="group" aria-label={t.seedPresetsAria} class="flex flex-wrap items-center gap-2">
     {#each ACCENT_PRESETS as preset (preset.id)}
       {const active = $derived(normalized === preset.color.toLowerCase())}
       <button
         type="button"
         title={preset.label}
-        aria-label="Theme color {preset.label}"
+        aria-label="{t.seedPresetsAria} {preset.label}"
+        aria-pressed={active}
         onclick={() => onSeed(preset.color)}
         {@attach elasticPress}
-        class="md-focus relative grid h-8 w-8 cursor-pointer place-items-center rounded-full {active
+        class="md-focus relative grid h-8 w-8 cursor-pointer place-items-center rounded-full border-none {active
           ? 'ring-2 ring-[var(--md-on-surface)] ring-offset-2 ring-offset-[var(--md-surface-low)]'
           : ''}"
         style:background-color={preset.color}
@@ -41,8 +52,8 @@
     {/each}
 
     <label
-      title={isCustom ? `Custom (${normalized.toUpperCase()})` : "Custom color"}
-      aria-label="Custom seed color"
+      title={isCustom ? `${t.customColor} (${normalized.toUpperCase()})` : t.customColor}
+      aria-label={t.customColor}
       {@attach elasticPress}
       class="md-focus relative grid h-8 w-8 cursor-pointer place-items-center overflow-hidden rounded-full {isCustom
         ? 'ring-2 ring-[var(--md-on-surface)] ring-offset-2 ring-offset-[var(--md-surface-low)]'
@@ -64,11 +75,49 @@
     </label>
   </div>
 
-  <SegmentedControl
-    compact
-    fullWidth
-    value={styleMode}
-    onchange={onStyle}
-    options={COLOR_STYLES.map((s) => ({ value: s.id, label: s.label }))}
-  />
+  <div class="flex flex-col gap-1.5">
+    <span class="text-[11px] font-semibold text-[var(--md-on-surface-subtle)]">
+      {t.colorScheme}
+    </span>
+    <div role="radiogroup" aria-label={t.colorScheme} class="flex flex-wrap gap-1.5">
+      {#each COLOR_SCHEMES as s (s.id)}
+        {const active = $derived(scheme === s.id)}
+        <button
+          type="button"
+          role="radio"
+          aria-checked={active}
+          onclick={() => onScheme(s.id)}
+          {@attach ripple}
+          {@attach elasticPress}
+          class="md-state md-focus cursor-pointer rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold {active
+            ? 'bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]'
+            : 'bg-[var(--md-surface)] text-[var(--md-on-surface-muted)] hover:text-[var(--md-on-surface)]'}"
+        >
+          {s.label}
+        </button>
+      {/each}
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-1.5">
+    <span class="text-[11px] font-semibold text-[var(--md-on-surface-subtle)]">
+      {t.contrast}
+    </span>
+    <SegmentedControl
+      compact
+      fullWidth
+      ariaLabel={t.contrast}
+      value={contrast}
+      onchange={onContrast}
+      options={CONTRAST_MODES.map((c) => ({
+        value: c.id,
+        label:
+          c.id === "standard"
+            ? t.contrastStd
+            : c.id === "medium"
+              ? t.contrastMed
+              : t.contrastHigh,
+      }))}
+    />
+  </div>
 </div>

@@ -3,6 +3,7 @@
   import { type RuleItem, type RuleProvider } from "../api";
   import { type Dict } from "../i18n";
   import { elasticPress, ripple } from "../actions";
+  import LoadingIndicator from "./LoadingIndicator.svelte";
   import Switch from "./Switch.svelte";
 
   interface Props {
@@ -54,11 +55,16 @@
           <button
             type="button"
             onclick={() => onUpdateProvider(p.name)}
+            disabled={updatingProvider === p.name}
             {@attach ripple}
             {@attach elasticPress}
-            class="md-state md-focus inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--md-surface-high)] px-3 py-1.5 text-[12px] font-semibold"
+            class="md-state md-focus inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--md-surface-high)] px-3 py-1.5 text-[12px] font-semibold"
           >
-            <RefreshCw class="h-3.5 w-3.5 {updatingProvider === p.name ? 'animate-spin' : ''}" />
+            {#if updatingProvider === p.name}
+              <LoadingIndicator size={16} label={t.update} />
+            {:else}
+              <RefreshCw class="h-3.5 w-3.5" />
+            {/if}
             {t.update}
           </button>
         </div>
@@ -105,7 +111,7 @@
           {#each filtered as { rule: r, idx } (`${idx}-${r.type}-${r.payload}`)}
             {const isDisabled = $derived(Boolean(r.extra?.disabled))}
             <tr
-              class="border-t border-[var(--md-outline)] transition-opacity hover:bg-[var(--md-surface-low)] {isDisabled
+              class="md-row-hover border-t border-[var(--md-outline-variant)] transition-[opacity,background-color] duration-[var(--md-motion-effects-fast-dur)] {isDisabled
                 ? 'opacity-50'
                 : ''}"
             >
@@ -119,7 +125,7 @@
                 {r.payload || "—"}
               </td>
               <td class="py-2.5 pr-3">
-                <span class="rounded-full bg-[var(--md-primary-container)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--md-on-primary-container)]">
+                <span class="rounded-full bg-[var(--md-secondary-container)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--md-on-secondary-container)]">
                   {r.proxy}
                 </span>
               </td>

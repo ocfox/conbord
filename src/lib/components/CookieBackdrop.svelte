@@ -5,9 +5,9 @@
 </script>
 
 <svg
-  viewBox="0 0 100 100"
+  viewBox="0 0 1 1"
   aria-hidden="true"
-  class="pointer-events-none absolute -top-[82px] -right-[66px] h-[290px] w-[290px] transition-[transform,fill] duration-[450ms] [transition-timing-function:cubic-bezier(0.3,1.25,0.5,1)]"
+  class="pointer-events-none absolute -top-[84px] -right-[68px] h-[290px] w-[290px] overflow-visible transition-[transform,fill] duration-[var(--md-motion-spatial-default-dur)] [transition-timing-function:var(--md-motion-spatial-default)]"
   style:transform={running ? "rotate(30deg) scale(1.12)" : "rotate(0deg) scale(1)"}
   style:fill={running
     ? "color-mix(in oklch, var(--md-primary) 12%, var(--md-surface))"

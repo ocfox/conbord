@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+/* Offline-first rounded Latin variable font (concord serves conbord locally) */
 @font-face {
   font-family: "Google Sans Flex";
   font-style: normal;
@@ -13,99 +14,148 @@
     U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/*
- * Design tokens grounded in FlClash's prism_ui design system:
- * - color.dart: ColorStyle (vivid / tinted / soft / monochrome), ultra-calm neutral chroma
- * - surface.dart: SurfaceLevel (page / card / block / inset / chromeSurface)
- * - typography.dart: iOS/MD3 hybrid scale
- * - shape.dart & style.dart: DashboardCorner & DashboardShadows._e1Light
- * - sidebar.dart: neutral 8% active fill, 4% hover, 10px radius, 3x16 primary indicator
- */
+@theme {
+  --font-sans:
+    "Google Sans Flex", "Noto Sans SC", "Noto Sans JP", "HarmonyOS Sans SC",
+    "Hiragino Kaku Gothic ProN", system-ui, -apple-system, sans-serif;
+}
 
+/*
+ * Material Design 3 Expressive (Spec 2025) dynamic tokens.
+ * Runtime values are computed via @material/material-color-utilities in src/lib/md3.ts.
+ * Fallback values match Blue (#2574f5) Tonal Spot Spec 2025 exactly.
+ */
 :root {
   color-scheme: light;
 
-  /* Default seed & tint amount (vivid keeps paperChroma calm) */
   --md-seed: #2574f5;
-  --md-tint: 1.8%;
-  --md-primary: oklch(from var(--md-seed) clamp(0.42, l, 0.58) c h);
-  --md-on-primary: #ffffff;
-  --md-primary-container: oklch(from var(--md-seed) 0.92 min(c, 0.08) h);
-  --md-on-primary-container: oklch(from var(--md-seed) 0.30 min(c, 0.16) h);
+  --md-primary: #4b5e8b;
+  --md-on-primary: #f9f8ff;
+  --md-primary-container: #b8cbff;
+  --md-on-primary-container: #2f436e;
+  --md-secondary: #585f72;
+  --md-on-secondary: #f9f8ff;
+  --md-secondary-container: #dce2f9;
+  --md-on-secondary-container: #4b5164;
+  --md-tertiary: #6a5780;
+  --md-on-tertiary: #fff6ff;
+  --md-tertiary-container: #ddc5f5;
+  --md-on-tertiary-container: #503e65;
   --md-series-2: color-mix(in oklch, var(--md-primary) 45%, var(--md-surface));
 
-  /* Light SurfaceLevel hierarchy (prism_ui/lib/surface.dart) */
-  --md-canvas: color-mix(in oklch, var(--md-seed) var(--md-tint), oklch(0.955 0.004 260));
-  --md-sidebar: color-mix(in oklch, var(--md-seed) calc(var(--md-tint) * 1.4), oklch(0.92 0.005 260));
+  --md-canvas: #ededf6;
+  --md-sidebar: #e7e7f1;
   --md-surface: #ffffff;
-  --md-surface-low: color-mix(in oklch, var(--md-seed) calc(var(--md-tint) * 0.9), oklch(0.955 0.004 260));
-  --md-surface-high: color-mix(in oklch, var(--md-seed) calc(var(--md-tint) * 1.2), oklch(0.928 0.005 260));
-  --md-surface-highest: color-mix(in oklch, var(--md-seed) calc(var(--md-tint) * 1.5), oklch(0.89 0.006 260));
+  --md-surface-low: #f3f3fa;
+  --md-surface-high: #e7e7f1;
+  --md-surface-highest: #e1e2ed;
 
-  --md-on-surface: oklch(0.19 0.01 260);
-  --md-on-surface-muted: oklch(0.46 0.012 260);
-  --md-on-surface-subtle: oklch(0.60 0.012 260);
-  --md-nav-active: color-mix(in oklch, var(--md-on-surface) 8%, transparent);
+  --md-on-surface: #30323a;
+  --md-on-surface-muted: #5c5f68;
+  --md-on-surface-subtle: #5c5f68;
+  --md-outline-variant: #b0b1bc;
+  --md-nav-active: var(--md-secondary-container);
+  --md-outline: var(--md-outline-variant);
+  --md-shadow-color: rgba(0, 0, 0, 0.14);
 
-  --md-outline: color-mix(in oklch, var(--md-on-surface) 7%, transparent);
-  --md-shadow-color: rgba(0, 0, 0, 0.2);
-
-  /* Semantic status fills (overridden at runtime via Material 3 HCT in md3.ts) */
-  --md-mint: #34c759;
+  --md-mint: #006c48;
   --md-on-mint: #ffffff;
-  --md-amber: #ff8d28;
-  --md-on-amber: #1f1200;
-  --md-danger: #ff383c;
-  --md-danger-container: #ffdad6;
+  --md-amber: #994704;
+  --md-on-amber: #ffffff;
+  --md-danger: #a83836;
+  --md-danger-container: #fa746f;
+  --md-on-danger-container: #6e0a12;
 
-  /* Exact FlClash DashboardShadows._e1Light */
+  /* Tonal-first elevation: lighter shadow on resting cards, richer on floating overlays */
   --md-card-shadow:
-    0 0.5px 1px rgba(0, 0, 0, 0.05),
-    0 2px 6px rgba(0, 0, 0, 0.04),
-    0 12px 32px -6px rgba(0, 0, 0, 0.09);
+    0 0.5px 1px rgba(0, 0, 0, 0.03), 0 4px 16px -4px rgba(24, 28, 42, 0.06);
   --md-modal-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.06),
-    0 10px 24px rgba(0, 0, 0, 0.08),
+    0 1px 3px rgba(0, 0, 0, 0.06), 0 12px 28px rgba(0, 0, 0, 0.09),
     0 32px 64px -12px rgba(0, 0, 0, 0.22);
 
-  /* Corner tokens */
-  --md-card-radius: 32px;
-  --md-nav-radius: 10px;
+  /* M3 Expressive 10-step corner radius scale (May 2025) */
+  --md-shape-none: 0px;
+  --md-shape-xs: 4px;
+  --md-shape-sm: 8px;
+  --md-shape-md: 12px;
+  --md-shape-lg: 16px;
+  --md-shape-lg-inc: 20px;
+  --md-shape-xl: 28px;
+  --md-shape-xl-inc: 32px;
+  --md-shape-xxl: 48px;
+  --md-shape-full: 9999px;
 
-  /* Motion curves (prism_ui/lib/theme_data.dart + motion.dart) */
+  --md-card-radius: var(--md-shape-xl);
+  --md-nav-radius: var(--md-shape-full);
+
+  /*
+   * M3 Expressive Motion Physics — Official Web spring-to-bezier conversions
+   * (https://m3.material.io/styles/motion/overview/specs)
+   */
+  --md-motion-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --md-motion-spatial-fast-dur: 350ms;
+  --md-motion-spatial-default: cubic-bezier(0.38, 1.21, 0.22, 1);
+  --md-motion-spatial-default-dur: 500ms;
+  --md-motion-spatial-slow: cubic-bezier(0.39, 1.29, 0.35, 0.98);
+  --md-motion-spatial-slow-dur: 650ms;
+
+  --md-motion-effects-fast: cubic-bezier(0.31, 0.94, 0.34, 1);
+  --md-motion-effects-fast-dur: 150ms;
+  --md-motion-effects-default: cubic-bezier(0.34, 0.8, 0.34, 1);
+  --md-motion-effects-default-dur: 200ms;
+  --md-motion-effects-slow: cubic-bezier(0.34, 0.88, 0.34, 1);
+  --md-motion-effects-slow-dur: 300ms;
+
+  /* Legacy aliases pointing to official Expressive curves */
   --md-standard: cubic-bezier(0.2, 0, 0, 1);
   --md-emphasized-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
-  --md-spring: linear(
-    0,
-    0.006,
-    0.025 2.8%,
-    0.101 6.1%,
-    0.539 18.9%,
-    0.721 25.3%,
-    0.849 31.5%,
-    0.937 38.1%,
-    0.968 41.8%,
-    0.991 45.7%,
-    1.006 50.1%,
-    1.015 55%,
-    1.017 63.9%,
-    1.001 85.9%,
-    1
-  );
-  --md-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --md-spring: var(--md-motion-spatial-fast);
+  --md-ease: var(--md-motion-effects-default);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --md-nav-active: color-mix(in oklch, var(--md-on-surface) 8.5%, transparent);
+
+  --md-primary: #b8c6ee;
+  --md-on-primary: #324060;
+  --md-primary-container: #445274;
+  --md-on-primary-container: #dae3ff;
+  --md-secondary: #bfc6dc;
+  --md-on-secondary: #394052;
+  --md-secondary-container: #343b4d;
+  --md-on-secondary-container: #b8bfd5;
+  --md-tertiary: #ead4ff;
+  --md-on-tertiary: #59466e;
+  --md-tertiary-container: #ddc5f5;
+  --md-on-tertiary-container: #503e65;
+
+  --md-canvas: #0d0e12;
+  --md-sidebar: #121318;
+  --md-surface: #17191f;
+  --md-surface-low: #1d1f26;
+  --md-surface-high: #23262e;
+  --md-surface-highest: #292c34;
+
+  --md-on-surface: #e4e5f0;
+  --md-on-surface-muted: #a9aab5;
+  --md-on-surface-subtle: #a9aab5;
+  --md-outline-variant: #454850;
+  --md-nav-active: var(--md-secondary-container);
+  --md-outline: var(--md-outline-variant);
   --md-shadow-color: rgba(0, 0, 0, 0.55);
 
+  --md-mint: #3de09e;
+  --md-on-mint: #003823;
+  --md-amber: #ffb68c;
+  --md-on-amber: #532200;
+  --md-danger: #fa746f;
+  --md-danger-container: #871f21;
+  --md-on-danger-container: #ff9993;
+
   --md-card-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.45),
-    0 10px 28px -6px rgba(0, 0, 0, 0.52);
+    0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -6px rgba(0, 0, 0, 0.45);
   --md-modal-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.5),
-    0 32px 64px -12px rgba(0, 0, 0, 0.72);
+    0 2px 6px rgba(0, 0, 0, 0.5), 0 32px 64px -12px rgba(0, 0, 0, 0.72);
 }
 
 * {
@@ -117,21 +167,33 @@ body,
 #app {
   height: 100%;
   margin: 0;
+  padding: 0;
 }
 
 body {
   font-family:
-    "Google Sans Flex", "Google Sans Flex Rounded", "Google Sans",
-    "HarmonyOS Sans SC", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP",
-    "Inter", system-ui, -apple-system, sans-serif;
+    "Google Sans Flex", "Noto Sans SC", "Noto Sans JP", "HarmonyOS Sans SC",
+    "Hiragino Kaku Gothic ProN", system-ui, -apple-system, sans-serif;
+  font-optical-sizing: auto;
   font-variation-settings: "ROND" 100;
   background: var(--md-canvas);
   color: var(--md-on-surface);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
   transition:
-    background-color 240ms var(--md-standard),
-    color 200ms var(--md-standard);
+    background-color var(--md-motion-effects-default-dur)
+    var(--md-motion-effects-default),
+    color var(--md-motion-effects-default-dur) var(--md-motion-effects-default);
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
 }
 
 .tabular {
@@ -143,17 +205,55 @@ body {
   border-radius: var(--md-card-radius);
   box-shadow: var(--md-card-shadow);
   transition:
-    background-color 240ms var(--md-standard),
-    box-shadow 240ms var(--md-standard);
+    background-color var(--md-motion-effects-default-dur)
+    var(--md-motion-effects-default),
+    box-shadow var(--md-motion-effects-default-dur)
+    var(--md-motion-effects-default);
+}
+
+.md-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: var(--md-shape-full);
+  padding: 0.25rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--md-surface-high);
+  color: var(--md-on-surface-muted);
+  transition:
+    background-color var(--md-motion-effects-default-dur)
+    var(--md-motion-effects-default),
+    color var(--md-motion-effects-default-dur) var(--md-motion-effects-default);
+}
+
+.md-chip-primary {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.md-chip-secondary {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+.md-chip-tertiary {
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
 }
 
 .md-fade-bottom {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 84%,
+    transparent 100%
+  );
   mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
 }
 
-/* prism_ui PressRegion state layer: hover 4%, focus 10%, press 6% */
 @layer components {
+  /* M3 Expressive official state layer opacities: hover 8%, focus 10%, press 10% */
   .md-state {
     position: relative;
     overflow: hidden;
@@ -168,36 +268,107 @@ body {
     background: currentColor;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 60ms var(--md-standard);
+    transition: opacity var(--md-motion-effects-fast-dur)
+      var(--md-motion-effects-fast);
     z-index: 0;
   }
 
-  .md-state:hover::before {
-    opacity: 0.045;
+  @media (hover: hover) {
+    .md-state:hover::before {
+      opacity: 0.08;
+    }
   }
 
   .md-state:focus-visible::before {
-    opacity: 0.10;
+    opacity: 0.1;
   }
 
   .md-state:active::before {
-    opacity: 0.08;
+    opacity: 0.1;
   }
 
-  /* Never override position of absolute indicators or ripple spans! */
+  /* Never override position of absolute indicators or ripple spans */
   .md-state > :not(.md-ripple):not(.md-indicator) {
     position: relative;
     z-index: 1;
   }
+
+  /* M3 Expressive Segmented List (Dec 2025): 2px gap, 4px inner, 16px outer, hover 12px, active 16px */
+  .md-seg-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .md-seg-item {
+    border-radius: var(--md-shape-xs);
+    transition:
+      border-radius var(--md-motion-spatial-fast-dur)
+      var(--md-motion-spatial-fast),
+      background-color var(--md-motion-effects-default-dur)
+      var(--md-motion-effects-default),
+      color var(--md-motion-effects-default-dur)
+      var(--md-motion-effects-default),
+      transform var(--md-motion-spatial-fast-dur) var(--md-motion-spatial-fast);
+  }
+
+  .md-seg-item:first-child {
+    border-top-left-radius: var(--md-shape-lg);
+    border-top-right-radius: var(--md-shape-lg);
+  }
+
+  .md-seg-item:last-child {
+    border-bottom-left-radius: var(--md-shape-lg);
+    border-bottom-right-radius: var(--md-shape-lg);
+  }
+
+  @media (hover: hover) {
+    .md-seg-item:hover {
+      border-radius: var(--md-shape-md);
+    }
+  }
+
+  .md-seg-item:focus-visible,
+  .md-seg-item:active {
+    border-radius: var(--md-shape-lg);
+  }
+
+  .md-seg-list-lg .md-seg-item:first-child {
+    border-top-left-radius: var(--md-shape-xl);
+    border-top-right-radius: var(--md-shape-xl);
+  }
+
+  .md-seg-list-lg .md-seg-item:last-child {
+    border-bottom-left-radius: var(--md-shape-xl);
+    border-bottom-right-radius: var(--md-shape-xl);
+  }
+
+  @media (hover: hover) {
+    .md-seg-list-lg .md-seg-item:hover {
+      border-radius: var(--md-shape-lg);
+    }
+  }
+
+  .md-seg-list-lg .md-seg-item:focus-visible,
+  .md-seg-list-lg .md-seg-item:active {
+    border-radius: var(--md-shape-xl);
+  }
+
+  /* Hover-guarded table row highlight */
+  @media (hover: hover) {
+    .md-row-hover:hover {
+      background-color: var(--md-surface-low);
+    }
+  }
 }
 
-/* FocusRing (prism_ui/lib/surface.dart): 2px, 1px offset; onSurface on primary fills */
+/* M3 Expressive focus indicator: 2px secondary ring */
 .md-focus {
   outline: none;
 }
 
 .md-focus:focus-visible {
-  outline: 2px solid var(--md-primary);
+  outline: 2px solid var(--md-secondary);
   outline-offset: 2px;
 }
 
@@ -224,7 +395,8 @@ body {
 
 .md-ripple-out {
   opacity: 0;
-  transition: opacity 240ms var(--md-ease);
+  transition: opacity var(--md-motion-effects-default-dur)
+    var(--md-motion-effects-default);
 }
 
 @keyframes md-ripple-expand {
@@ -233,14 +405,17 @@ body {
   }
 }
 
-/* ElasticPress (prism_ui/lib/navigation_dock.dart): gentle spring swell */
+/* ElasticPress spring swell */
 .md-elastic {
   transition:
-    transform 360ms var(--md-spring),
-    border-radius 240ms var(--md-standard),
-    background-color 200ms var(--md-standard),
-    color 180ms var(--md-standard),
-    box-shadow 220ms var(--md-standard);
+    transform var(--md-motion-spatial-fast-dur) var(--md-motion-spatial-fast),
+    border-radius var(--md-motion-spatial-fast-dur)
+    var(--md-motion-spatial-fast),
+    background-color var(--md-motion-effects-default-dur)
+    var(--md-motion-effects-default),
+    color var(--md-motion-effects-default-dur) var(--md-motion-effects-default),
+    box-shadow var(--md-motion-effects-default-dur)
+    var(--md-motion-effects-default);
 }
 
 @keyframes md-fade-up {
@@ -254,11 +429,10 @@ body {
   }
 }
 
-/* Critically damped dialog settle (prism_ui/lib/dialog.dart) */
 @keyframes md-modal-in {
   from {
     opacity: 0;
-    transform: scale(1.06);
+    transform: scale(0.92);
   }
   to {
     opacity: 1;
@@ -267,24 +441,76 @@ body {
 }
 
 .md-page-enter {
-  animation: md-fade-up 220ms var(--md-emphasized-decel);
+  animation: md-fade-up var(--md-motion-spatial-fast-dur)
+    var(--md-motion-spatial-fast);
 }
 
 .md-modal-enter {
-  animation: md-modal-in 320ms var(--md-emphasized-decel);
+  animation: md-modal-in var(--md-motion-spatial-fast-dur)
+    var(--md-motion-spatial-fast);
 }
 
-/* prism_ui Switch thumb spring swell */
+/* Native <dialog> modal with @starting-style */
+dialog.md-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  max-width: min(660px, calc(100vw - 2rem));
+  width: 100%;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity var(--md-motion-effects-default-dur)
+    var(--md-motion-effects-default),
+    transform var(--md-motion-spatial-fast-dur) var(--md-motion-spatial-fast),
+    display var(--md-motion-effects-default-dur) allow-discrete,
+    overlay var(--md-motion-effects-default-dur) allow-discrete;
+}
+
+dialog.md-dialog:not([open]) {
+  opacity: 0;
+  transform: scale(0.92);
+}
+
+@starting-style {
+  dialog.md-dialog[open] {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+dialog.md-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(2px);
+  opacity: 1;
+  transition:
+    opacity var(--md-motion-effects-default-dur)
+    var(--md-motion-effects-default),
+    display var(--md-motion-effects-default-dur) allow-discrete,
+    overlay var(--md-motion-effects-default-dur) allow-discrete;
+}
+
+@starting-style {
+  dialog.md-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Switch thumb spatial spring */
 .md-switch-thumb {
   transition:
-    transform 300ms var(--md-spring),
-    width 180ms var(--md-standard),
-    height 180ms var(--md-standard),
-    background-color 180ms var(--md-standard),
-    box-shadow 180ms var(--md-standard);
+    transform var(--md-motion-spatial-fast-dur) var(--md-motion-spatial-fast),
+    width var(--md-motion-spatial-fast-dur) var(--md-motion-spatial-fast),
+    height var(--md-motion-spatial-fast-dur) var(--md-motion-spatial-fast),
+    background-color var(--md-motion-effects-default-dur)
+    var(--md-motion-effects-default),
+    box-shadow var(--md-motion-effects-default-dur)
+    var(--md-motion-effects-default);
 }
 
-/* ActivityIndicator ring (prism_ui/lib/loading.dart _ArcPainter) */
+/* Circular progress arc ring around the exit flag refresh button */
 .md-arc-spin {
   transform-origin: 30px 30px;
   animation: md-arc-spin 1.067s linear infinite;
@@ -313,17 +539,6 @@ body {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .md-arc-spin,
-  .md-arc-sweep {
-    animation: none;
-  }
-  .md-arc-sweep {
-    stroke-dasharray: 100 100;
-    stroke-opacity: 0.7;
-  }
-}
-
 /* Sidebar collapse state driven by html[data-sidebar] before first paint */
 .app-sidebar {
   width: 220px;
@@ -334,12 +549,14 @@ body {
 }
 
 :root[data-sidebar-ready="true"] .app-sidebar {
-  transition: width 240ms var(--md-standard);
+  transition: width var(--md-motion-spatial-default-dur)
+    var(--md-motion-spatial-default);
 }
 
 .app-sidebar .sidebar-label {
   opacity: 1;
-  transition: opacity 150ms var(--md-standard);
+  transition: opacity var(--md-motion-effects-fast-dur)
+    var(--md-motion-effects-fast);
 }
 
 :root[data-sidebar="collapsed"] .app-sidebar .sidebar-label {
@@ -361,14 +578,16 @@ body {
 
 :root[data-sidebar-ready="true"] .app-sidebar .sidebar-footer {
   transition:
-    grid-template-rows 240ms var(--md-standard),
-    opacity 150ms var(--md-standard);
+    grid-template-rows var(--md-motion-spatial-default-dur)
+    var(--md-motion-spatial-default),
+    opacity var(--md-motion-effects-fast-dur) var(--md-motion-effects-fast);
 }
 
 .app-sidebar .sidebar-footer > div {
   overflow: hidden;
 }
 
+/* Scrollbar matching tonal surface */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -385,4 +604,23 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: color-mix(in oklch, var(--md-on-surface) 24%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .md-arc-spin,
+  .md-arc-sweep {
+    animation: none;
+  }
+
+  .md-arc-sweep {
+    stroke-dasharray: 100 100;
+    stroke-opacity: 0.7;
+  }
 }

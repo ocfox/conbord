@@ -1,14 +1,18 @@
 import {
+  argbFromHex,
+  Blend,
   type DynamicColor,
   Hct,
-  MaterialDynamicColors,
-  SchemeContent,
-  SchemeMonochrome,
-  SchemeTonalSpot,
-  TonalPalette,
-  argbFromHex,
   hexFromArgb,
+  MaterialDynamicColors,
+  SchemeExpressive,
+  SchemeMonochrome,
+  SchemeNeutral,
+  SchemeTonalSpot,
+  SchemeVibrant,
+  TonalPalette,
 } from "@material/material-color-utilities";
+import { MaterialShapes, roundedPolygonToPath } from "material-shapes-ts";
 
 export type AccentPreset =
   | "blue"
@@ -19,9 +23,20 @@ export type AccentPreset =
   | "amber"
   | "slate";
 
-export type ColorStyle = "vivid" | "tinted" | "soft" | "monochrome";
+export type ColorSchemeStyle =
+  | "tonalSpot"
+  | "expressive"
+  | "vibrant"
+  | "neutral"
+  | "monochrome";
+export type ThemeMode = "light" | "dark" | "system";
+export type ContrastMode = "standard" | "medium" | "high";
 
-export const ACCENT_PRESETS: { id: AccentPreset; label: string; color: string }[] = [
+export const ACCENT_PRESETS: {
+  id: AccentPreset;
+  label: string;
+  color: string;
+}[] = [
   { id: "blue", label: "Blue", color: "#2574f5" },
   { id: "iris", label: "Iris", color: "#6d56f5" },
   { id: "teal", label: "Teal", color: "#0d9488" },
@@ -31,178 +46,217 @@ export const ACCENT_PRESETS: { id: AccentPreset; label: string; color: string }[
   { id: "slate", label: "Slate", color: "#4b5563" },
 ];
 
-export const COLOR_STYLES: { id: ColorStyle; label: string }[] = [
-  { id: "vivid", label: "Vivid" },
-  { id: "tinted", label: "Tinted" },
-  { id: "soft", label: "Soft" },
+export const COLOR_SCHEMES: { id: ColorSchemeStyle; label: string }[] = [
+  { id: "tonalSpot", label: "Tonal" },
+  { id: "expressive", label: "Expressive" },
+  { id: "vibrant", label: "Vibrant" },
+  { id: "neutral", label: "Neutral" },
   { id: "monochrome", label: "Mono" },
 ];
 
+export const CONTRAST_MODES: {
+  id: ContrastMode;
+  label: string;
+  level: number;
+}[] = [
+  { id: "standard", label: "Standard", level: 0.0 },
+  { id: "medium", label: "Medium", level: 0.5 },
+  { id: "high", label: "High", level: 1.0 },
+];
+
 export const DEFAULT_SEED = "#2574f5";
+export const DEFAULT_SCHEME: ColorSchemeStyle = "tonalSpot";
+export const DEFAULT_THEME: ThemeMode = "system";
+export const DEFAULT_CONTRAST: ContrastMode = "standard";
+
+export const STORAGE_THEME = "conbord.theme";
+export const STORAGE_SEED = "conbord.seed.v2";
+export const STORAGE_SCHEME = "conbord.scheme";
+export const STORAGE_CONTRAST = "conbord.contrast";
+export const STORAGE_SIDEBAR = "conbord.sidebar";
+export const STORAGE_CACHED_VARS = "conbord.md3vars.v2";
 
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
+const SUCCESS_BASE = 0xff34c759;
+const WARNING_BASE = 0xffff9800;
 
 export function normalizeSeed(value: string | null | undefined): string {
   if (!value) return DEFAULT_SEED;
   if (HEX_COLOR_RE.test(value)) return value.toLowerCase();
-  const preset = ACCENT_PRESETS.find((p) => p.id === value);
-  return preset ? preset.color : DEFAULT_SEED;
+  return ACCENT_PRESETS.find((p) => p.id === value)?.color ?? DEFAULT_SEED;
 }
 
-const SURFACE_CHROMA = 3.0;
-const PAPER_CHROMA = 1.5;
-const TINT_DIVISOR = 6.0;
-const MAX_TINT_CHROMA = 10.0;
-const PRIMARY_CONTAINER_CHROMA = 48.0;
-const DARK_ON_SURFACE_TONE = 97;
-const DARK_CARD_TONE = 15.0;
-const DARK_BLOCK_TONE = 21.0;
-const DARK_INSET_TONE = 27.0;
-const DARK_INSET_HIGH_TONE = 32.0;
-const MIN_ACCENT_TONE = 35.0;
-const MAX_ACCENT_TONE = 60.0;
-const DARK_ACCENT_LIFT = 3.0;
-const MIN_DARK_ACCENT_TONE = 50.0;
-const MAX_DARK_ACCENT_TONE = 75.0;
-
-const SUCCESS_PALETTE = TonalPalette.fromInt(0xff4caf50);
-const WARNING_PALETTE = TonalPalette.fromInt(0xffff9800);
-
-function clamp(v: number, lo: number, hi: number): number {
-  return Math.min(hi, Math.max(lo, v));
+export function normalizeScheme(
+  value: string | null | undefined,
+): ColorSchemeStyle {
+  return COLOR_SCHEMES.some((s) => s.id === value)
+    ? (value as ColorSchemeStyle)
+    : DEFAULT_SCHEME;
 }
 
-function accentOf(seedHex: string, dark: boolean): { primary: string; onPrimary: string } {
-  const source = Hct.fromInt(argbFromHex(seedHex));
-  const tone = dark
-    ? clamp(source.tone + DARK_ACCENT_LIFT, MIN_DARK_ACCENT_TONE, MAX_DARK_ACCENT_TONE)
-    : clamp(source.tone, MIN_ACCENT_TONE, MAX_ACCENT_TONE);
-  const primary =
-    tone === source.tone
-      ? seedHex
-      : hexFromArgb(Hct.from(source.hue, source.chroma, tone).toInt());
-  const onPrimary =
-    tone <= MAX_ACCENT_TONE
-      ? "#ffffff"
-      : hexFromArgb(TonalPalette.fromHueAndChroma(source.hue, source.chroma).tone(10));
-  return { primary, onPrimary };
+export function normalizeTheme(value: string | null | undefined): ThemeMode {
+  return value === "light" || value === "dark" || value === "system"
+    ? value
+    : DEFAULT_THEME;
+}
+
+export function normalizeContrast(
+  value: string | null | undefined,
+): ContrastMode {
+  return CONTRAST_MODES.some((c) => c.id === value)
+    ? (value as ContrastMode)
+    : DEFAULT_CONTRAST;
+}
+
+export function resolveDark(theme: ThemeMode): boolean {
+  if (theme === "dark") return true;
+  if (theme === "light") return false;
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
 /**
- * Compute and apply Material 3 HCT color tokens onto :root, following prism_ui/lib/color.dart.
+ * Compute and apply Material Design 3 Expressive (Spec 2025) HCT tokens onto :root.
+ * Supports: Tonal Spot, Expressive, Vibrant, Neutral, and Monochrome with 3 contrast levels.
  */
-export function applyMd3Theme(seedHex: string, dark: boolean, style: ColorStyle) {
+export function applyMd3Theme(
+  seedHex: string,
+  dark: boolean,
+  style: ColorSchemeStyle,
+  contrast: ContrastMode = DEFAULT_CONTRAST,
+): void {
+  if (typeof document === "undefined") return;
   const safeSeed = normalizeSeed(seedHex);
-  const source = Hct.fromInt(argbFromHex(safeSeed));
-  const scheme =
-    style === "soft"
-      ? new SchemeTonalSpot(source, dark, 0.0)
-      : style === "monochrome"
-        ? new SchemeMonochrome(source, dark, 0.0)
-        : new SchemeContent(source, dark, 0.0);
-
-  const primaryPalette = scheme.primaryPalette;
-  const containerPalette = TonalPalette.fromHueAndChroma(
-    primaryPalette.hue,
-    Math.min(primaryPalette.chroma, PRIMARY_CONTAINER_CHROMA),
+  const sourceArgb = argbFromHex(safeSeed);
+  const source = Hct.fromInt(sourceArgb);
+  const successPalette = TonalPalette.fromInt(
+    Blend.harmonize(SUCCESS_BASE, sourceArgb),
   );
-  const tint =
-    style === "tinted" ? Math.min(source.chroma / TINT_DIVISOR, MAX_TINT_CHROMA) : null;
+  const warningPalette = TonalPalette.fromInt(
+    Blend.harmonize(WARNING_BASE, sourceArgb),
+  );
+  const contrastLevel =
+    CONTRAST_MODES.find((c) => c.id === contrast)?.level ?? 0.0;
 
-  const neutral = (role: DynamicColor, maxChroma: number, darkTone?: number): string => {
-    const palette = role.palette(scheme);
-    const tone = (dark ? darkTone : undefined) ?? role.getTone(scheme);
-    const chroma = tint ?? Math.min(palette.chroma, maxChroma);
-    return hexFromArgb(Hct.from(palette.hue, chroma, tone).toInt());
-  };
+  const scheme =
+    style === "expressive"
+      ? new SchemeExpressive(source, dark, contrastLevel, "2025")
+      : style === "vibrant"
+        ? new SchemeVibrant(source, dark, contrastLevel, "2025")
+        : style === "neutral"
+          ? new SchemeNeutral(source, dark, contrastLevel, "2025")
+          : style === "monochrome"
+            ? new SchemeMonochrome(source, dark, contrastLevel, "2025")
+            : new SchemeTonalSpot(source, dark, contrastLevel, "2025");
 
-  const roleHex = (role: DynamicColor): string => hexFromArgb(role.getArgb(scheme));
-  const paperChroma = dark ? SURFACE_CHROMA : PAPER_CHROMA;
-
-  const isVivid = style === "vivid" || style === "tinted";
-  const mainAccent = isVivid ? accentOf(safeSeed, dark) : null;
-  const primary = mainAccent?.primary ?? roleHex(MaterialDynamicColors.primary);
-  const onPrimary = mainAccent?.onPrimary ?? roleHex(MaterialDynamicColors.onPrimary);
-
-  const success = isVivid
-    ? accentOf("#34c759", dark)
-    : {
-        primary: hexFromArgb(SUCCESS_PALETTE.tone(dark ? 80 : 40)),
-        onPrimary: hexFromArgb(SUCCESS_PALETTE.tone(dark ? 20 : 100)),
-      };
-  const warning = isVivid
-    ? accentOf("#ff8d28", dark)
-    : {
-        primary: hexFromArgb(WARNING_PALETTE.tone(dark ? 80 : 40)),
-        onPrimary: hexFromArgb(WARNING_PALETTE.tone(dark ? 20 : 100)),
-      };
+  const roleHex = (role: DynamicColor): string =>
+    hexFromArgb(role.getArgb(scheme));
 
   const vars: Record<string, string> = {
     "--md-seed": safeSeed,
-    "--md-primary": primary,
-    "--md-on-primary": onPrimary,
-    "--md-primary-container": hexFromArgb(containerPalette.tone(dark ? 30 : 90)),
-    "--md-on-primary-container": hexFromArgb(containerPalette.tone(dark ? 90 : 30)),
-
+    "--md-primary": roleHex(MaterialDynamicColors.primary),
+    "--md-on-primary": roleHex(MaterialDynamicColors.onPrimary),
+    "--md-primary-container": roleHex(MaterialDynamicColors.primaryContainer),
+    "--md-on-primary-container": roleHex(
+      MaterialDynamicColors.onPrimaryContainer,
+    ),
+    "--md-secondary": roleHex(MaterialDynamicColors.secondary),
+    "--md-on-secondary": roleHex(MaterialDynamicColors.onSecondary),
+    "--md-secondary-container": roleHex(
+      MaterialDynamicColors.secondaryContainer,
+    ),
+    "--md-on-secondary-container": roleHex(
+      MaterialDynamicColors.onSecondaryContainer,
+    ),
+    "--md-tertiary": roleHex(MaterialDynamicColors.tertiary),
+    "--md-on-tertiary": roleHex(MaterialDynamicColors.onTertiary),
+    "--md-tertiary-container": roleHex(MaterialDynamicColors.tertiaryContainer),
+    "--md-on-tertiary-container": roleHex(
+      MaterialDynamicColors.onTertiaryContainer,
+    ),
     "--md-canvas": dark
-      ? neutral(MaterialDynamicColors.surfaceContainerLow, SURFACE_CHROMA)
-      : neutral(MaterialDynamicColors.surfaceContainer, paperChroma),
+      ? roleHex(MaterialDynamicColors.surface)
+      : roleHex(MaterialDynamicColors.surfaceContainer),
     "--md-sidebar": dark
-      ? neutral(MaterialDynamicColors.surfaceContainerLow, SURFACE_CHROMA, 12)
-      : neutral(MaterialDynamicColors.surfaceContainerHigh, SURFACE_CHROMA),
+      ? roleHex(MaterialDynamicColors.surfaceContainerLow)
+      : roleHex(MaterialDynamicColors.surfaceContainerHigh),
     "--md-surface": dark
-      ? neutral(MaterialDynamicColors.surfaceContainer, SURFACE_CHROMA, DARK_CARD_TONE)
-      : neutral(MaterialDynamicColors.surfaceContainerLowest, SURFACE_CHROMA),
+      ? roleHex(MaterialDynamicColors.surfaceContainer)
+      : roleHex(MaterialDynamicColors.surfaceContainerLowest),
     "--md-surface-low": dark
-      ? neutral(MaterialDynamicColors.surfaceContainerHigh, SURFACE_CHROMA, DARK_BLOCK_TONE)
-      : neutral(MaterialDynamicColors.surfaceContainerLow, SURFACE_CHROMA),
+      ? roleHex(MaterialDynamicColors.surfaceContainerHigh)
+      : roleHex(MaterialDynamicColors.surfaceContainerLow),
     "--md-surface-high": dark
-      ? neutral(MaterialDynamicColors.surfaceContainerHighest, SURFACE_CHROMA, DARK_INSET_TONE)
-      : neutral(MaterialDynamicColors.surfaceContainerHigh, SURFACE_CHROMA),
+      ? roleHex(MaterialDynamicColors.surfaceContainerHighest)
+      : roleHex(MaterialDynamicColors.surfaceContainerHigh),
     "--md-surface-highest": dark
-      ? neutral(MaterialDynamicColors.surfaceContainerHighest, SURFACE_CHROMA, DARK_INSET_HIGH_TONE)
-      : neutral(MaterialDynamicColors.surfaceContainerHighest, SURFACE_CHROMA),
-
-    "--md-on-surface": dark
-      ? hexFromArgb(MaterialDynamicColors.onSurface.palette(scheme).tone(DARK_ON_SURFACE_TONE))
-      : roleHex(MaterialDynamicColors.onSurface),
+      ? roleHex(MaterialDynamicColors.surfaceBright)
+      : roleHex(MaterialDynamicColors.surfaceContainerHighest),
+    "--md-on-surface": roleHex(MaterialDynamicColors.onSurface),
     "--md-on-surface-muted": roleHex(MaterialDynamicColors.onSurfaceVariant),
-    "--md-on-surface-subtle": roleHex(MaterialDynamicColors.outline),
-
-    "--md-mint": success.primary,
-    "--md-on-mint": success.onPrimary,
-    "--md-amber": warning.primary,
-    "--md-on-amber": warning.onPrimary,
+    "--md-on-surface-subtle": roleHex(MaterialDynamicColors.onSurfaceVariant),
+    "--md-outline-variant": roleHex(MaterialDynamicColors.outlineVariant),
+    "--md-outline": roleHex(MaterialDynamicColors.outlineVariant),
+    "--md-mint": hexFromArgb(successPalette.tone(dark ? 80 : 40)),
+    "--md-on-mint": hexFromArgb(successPalette.tone(dark ? 20 : 100)),
+    "--md-amber": hexFromArgb(warningPalette.tone(dark ? 80 : 40)),
+    "--md-on-amber": hexFromArgb(warningPalette.tone(dark ? 20 : 100)),
     "--md-danger": roleHex(MaterialDynamicColors.error),
     "--md-danger-container": roleHex(MaterialDynamicColors.errorContainer),
+    "--md-on-danger-container": roleHex(MaterialDynamicColors.onErrorContainer),
   };
 
   const root = document.documentElement;
+  root.dataset.theme = dark ? "dark" : "light";
+  root.dataset.scheme = style;
+  root.dataset.contrast = contrast;
   for (const [k, v] of Object.entries(vars)) {
     root.style.setProperty(k, v);
   }
+  const themeColor = vars["--md-canvas"];
+  if (themeColor) {
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    if (metas[0]) {
+      metas[0].removeAttribute("media");
+      metas[0].setAttribute("content", themeColor);
+      for (let i = 1; i < metas.length; i++) metas[i].remove();
+    }
+  }
+  try {
+    localStorage.setItem(STORAGE_CACHED_VARS, JSON.stringify(vars));
+  } catch {
+    /* ignore */
+  }
 }
 
-/** Generate a smooth n-sided MD3 Expressive cookie path inside 0..100 box. */
-export function cookiePath(sides: number, amplitude: number, radius = 44): string {
-  const steps = sides * 16;
-  const pts: [number, number][] = [];
-  for (let i = 0; i < steps; i += 1) {
-    const a = (i / steps) * Math.PI * 2 - Math.PI / 2;
-    const r = radius * (1 + amplitude * Math.cos(sides * a));
-    pts.push([50 + r * Math.cos(a), 50 + r * Math.sin(a)]);
-  }
-  let d = `M ${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
-  for (let i = 1; i < pts.length; i += 1) {
-    d += ` L ${pts[i][0].toFixed(2)} ${pts[i][1].toFixed(2)}`;
-  }
-  return `${d} Z`;
-}
+export const COOKIE_9_PATH = roundedPolygonToPath(
+  MaterialShapes.Cookie9Sided,
+).toSvgPathData();
+export const COOKIE_12_PATH = roundedPolygonToPath(
+  MaterialShapes.Cookie12Sided,
+).toSvgPathData();
+export const SOFT_BURST_PATH = roundedPolygonToPath(
+  MaterialShapes.SoftBurst,
+).toSvgPathData();
 
-export const COOKIE_9_PATH = cookiePath(9, 0.088, 44.5);
-export const COOKIE_12_PATH = cookiePath(12, 0.072, 46);
+export const SHAPE_PATHS = {
+  circle: roundedPolygonToPath(MaterialShapes.Circle).toSvgPathData(),
+  square: roundedPolygonToPath(MaterialShapes.Square).toSvgPathData(),
+  slanted: roundedPolygonToPath(MaterialShapes.Slanted).toSvgPathData(),
+  clover4: roundedPolygonToPath(MaterialShapes.Clover4Leaf).toSvgPathData(),
+  softBurst: SOFT_BURST_PATH,
+  pentagon: roundedPolygonToPath(MaterialShapes.Pentagon).toSvgPathData(),
+  cookie6: roundedPolygonToPath(MaterialShapes.Cookie6Sided).toSvgPathData(),
+  cookie12: COOKIE_12_PATH,
+  flower: roundedPolygonToPath(MaterialShapes.Flower).toSvgPathData(),
+  arch: roundedPolygonToPath(MaterialShapes.Arch).toSvgPathData(),
+  ghost: roundedPolygonToPath(MaterialShapes.Ghostish).toSvgPathData(),
+  bun: roundedPolygonToPath(MaterialShapes.Bun).toSvgPathData(),
+} as const;
 
-/** Fritsch-Carlson monotone cubic spline matching FlClash LineChart.monotone. */
+export type ShapeName = keyof typeof SHAPE_PATHS;
+
+/** Fritsch-Carlson monotone cubic spline for traffic sparklines. */
 export function buildSparkline(
   data: number[],
   minScale = 8192,

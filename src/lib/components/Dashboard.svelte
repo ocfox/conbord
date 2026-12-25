@@ -222,14 +222,14 @@
                 ? paused
                   ? 'bg-[var(--md-amber)] text-[var(--md-on-amber)]'
                   : 'bg-[var(--md-mint)] text-[var(--md-on-mint)]'
-                : 'bg-[var(--md-danger-container)] text-[var(--md-danger)]'}"
+                : 'bg-[var(--md-danger-container)] text-[var(--md-on-danger-container)]'}"
             >
               <span
                 class="h-1.5 w-1.5 rounded-full {connected
                   ? paused
                     ? 'bg-[var(--md-on-amber)]'
                     : 'bg-[var(--md-on-mint)]'
-                  : 'bg-[var(--md-danger)]'}"
+                  : 'bg-[var(--md-on-danger-container)]'}"
               ></span>
               {connected ? (paused ? t.paused : t.running) : t.statusOffline}
             </span>
@@ -301,7 +301,7 @@
                       ? 'bg-[var(--md-mint)] text-[var(--md-on-mint)]'
                       : exitInfo?.qualityLevel === 'normal'
                         ? 'bg-[var(--md-amber)] text-[var(--md-on-amber)]'
-                        : 'bg-[var(--md-danger-container)] text-[var(--md-danger)]'}"
+                        : 'bg-[var(--md-danger-container)] text-[var(--md-on-danger-container)]'}"
                   >
                     {qualityLabel}
                   </span>
@@ -315,7 +315,7 @@
                       ? 'bg-[var(--md-mint)] text-[var(--md-on-mint)]'
                       : delayTone(activeDelay) === 'warn'
                         ? 'bg-[var(--md-amber)] text-[var(--md-on-amber)]'
-                        : 'bg-[var(--md-danger-container)] text-[var(--md-danger)]'}"
+                        : 'bg-[var(--md-danger-container)] text-[var(--md-on-danger-container)]'}"
                   >
                     {activeDelay > 0 ? `${activeDelay} ms` : t.timeout}
                   </span>
@@ -428,6 +428,7 @@
         {t.outboundMode}
       </span>
       <ConnectedButtonGroup
+        ariaLabel={t.outboundMode}
         value={config?.mode ?? "rule"}
         onchange={onChangeMode}
         options={[
@@ -522,8 +523,8 @@
                     <button
                       type="button"
                       onclick={() => onToggleService(svc.id)}
-                      class="md-state md-focus flex cursor-pointer items-center justify-between gap-1.5 rounded-xl px-2.5 py-1.5 text-[12px] font-semibold {selected
-                        ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]'
+                      class="md-state md-focus flex cursor-pointer items-center justify-between gap-1.5 rounded-[12px] px-2.5 py-1.5 text-[12px] font-semibold {selected
+                        ? 'bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]'
                         : 'bg-[var(--md-surface-low)] text-[var(--md-on-surface-muted)]'}"
                     >
                       <span class="flex min-w-0 items-center gap-1.5">
@@ -634,6 +635,7 @@
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <SegmentedControl
           compact
+          ariaLabel={t.navConnections}
           value={feedTab}
           onchange={(v) => (feedTab = v)}
           options={[
@@ -665,7 +667,7 @@
                   <span class="tabular shrink-0 text-[var(--md-on-surface-subtle)]">{l.time}</span>
                   <span
                     class="shrink-0 rounded px-1.5 text-[10px] font-bold uppercase {l.type === 'error'
-                      ? 'bg-[var(--md-danger-container)] text-[var(--md-danger)]'
+                      ? 'bg-[var(--md-danger-container)] text-[var(--md-on-danger-container)]'
                       : l.type === 'warning'
                         ? 'bg-[var(--md-amber)] text-[var(--md-on-amber)]'
                         : 'bg-[var(--md-surface-high)] text-[var(--md-on-surface-muted)]'}"
@@ -698,7 +700,7 @@
                 {const proc = $derived(c.metadata.process || c.metadata.sourceIP)}
                 <tr
                   onclick={() => onInspectConnection(c, feedTab === "live")}
-                  class="cursor-pointer border-t border-[var(--md-outline)] transition-colors hover:bg-[var(--md-surface-low)]"
+                  class="md-row-hover cursor-pointer border-t border-[var(--md-outline-variant)] transition-colors duration-[var(--md-motion-effects-fast-dur)]"
                 >
                   <td class="py-2 pr-3 pl-2">
                     <div class="flex items-center gap-2">
@@ -755,7 +757,7 @@
         </button>
       </div>
 
-      <div class="flex flex-1 flex-col gap-2 overflow-y-auto pr-0.5">
+      <div class="md-seg-list flex-1 overflow-y-auto pr-0.5">
         {#each groups.slice(0, 5) as g (g.name)}
           {const exit = $derived(g.now ?? "—")}
           {const reg = $derived(inferRegion(exit))}
@@ -764,7 +766,7 @@
             onclick={() => onNavigate("proxies")}
             {@attach ripple}
             {@attach elasticPress}
-            class="md-state md-focus flex cursor-pointer items-center gap-2.5 rounded-[14px] bg-[var(--md-surface-low)] px-2.5 py-2 text-left"
+            class="md-state md-focus md-seg-item flex shrink-0 cursor-pointer items-center gap-2.5 bg-[var(--md-surface-low)] px-3 py-2.5 text-left"
           >
             <RegionBadge code={g.name.slice(0, 1).toUpperCase()} size="sm" />
             <div class="min-w-0 flex-1">

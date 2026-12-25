@@ -19,7 +19,7 @@
     apiFetch,
   } from "../api";
   import { type Dict, type Lang } from "../i18n";
-  import { type ColorStyle } from "../md3";
+  import { type ColorSchemeStyle, type ContrastMode, type ThemeMode } from "../md3";
   import { elasticPress, ripple } from "../actions";
   import AccentPicker from "./AccentPicker.svelte";
   import SegmentedControl from "./SegmentedControl.svelte";
@@ -39,12 +39,14 @@
     onChangeCloseConnections: (next: boolean) => void;
     onFlushDns: () => Promise<void>;
     onFlushFakeIp: () => Promise<void>;
-    theme: "light" | "dark" | "system";
-    onChangeTheme: (t: "light" | "dark" | "system") => void;
+    theme: ThemeMode;
+    onChangeTheme: (t: ThemeMode) => void;
     seed: string;
-    styleMode: ColorStyle;
+    scheme: ColorSchemeStyle;
+    contrast: ContrastMode;
     onChangeSeed: (hex: string) => void;
-    onChangeStyle: (s: ColorStyle) => void;
+    onChangeScheme: (s: ColorSchemeStyle) => void;
+    onChangeContrast: (c: ContrastMode) => void;
     logs: LogSample[];
     logLevel: LogLevel;
     onChangeLogLevel: (l: LogLevel) => void;
@@ -68,9 +70,11 @@
     theme,
     onChangeTheme,
     seed,
-    styleMode,
+    scheme,
+    contrast,
     onChangeSeed,
-    onChangeStyle,
+    onChangeScheme,
+    onChangeContrast,
     logs,
     logLevel,
     onChangeLogLevel,
@@ -155,6 +159,7 @@
         </h2>
         <SegmentedControl
           compact
+          ariaLabel={t.themeMode}
           value={theme}
           onchange={onChangeTheme}
           options={[
@@ -171,6 +176,7 @@
         </span>
         <SegmentedControl
           compact
+          ariaLabel={t.language}
           value={lang}
           onchange={onChangeLang}
           options={[
@@ -186,10 +192,13 @@
           {t.seedColorStyle}
         </span>
         <AccentPicker
+          {t}
           {seed}
-          {styleMode}
+          {scheme}
+          {contrast}
           onSeed={onChangeSeed}
-          onStyle={onChangeStyle}
+          onScheme={onChangeScheme}
+          onContrast={onChangeContrast}
         />
       </div>
 
@@ -232,63 +241,67 @@
           {t.coreControls}
         </h2>
 
-        <div class="flex items-center justify-between gap-3 rounded-[20px] bg-[var(--md-surface-low)] px-4 py-3">
-          <div>
-            <div class="text-[14px] font-bold">{t.closeConnections}</div>
-            <div class="text-[12px] text-[var(--md-on-surface-subtle)]">{t.closeConnectionsDesc}</div>
+        <div class="md-seg-list">
+          <div class="md-seg-item flex items-center justify-between gap-3 bg-[var(--md-surface-low)] px-4 py-3">
+            <div>
+              <div class="text-[14px] font-bold">{t.closeConnections}</div>
+              <div class="text-[12px] text-[var(--md-on-surface-subtle)]">{t.closeConnectionsDesc}</div>
+            </div>
+            <Switch
+              label={t.closeConnections}
+              checked={closeConnections}
+              onchange={onChangeCloseConnections}
+            />
           </div>
-          <Switch
-            label={t.closeConnections}
-            checked={closeConnections}
-            onchange={onChangeCloseConnections}
-          />
-        </div>
 
-        <div class="flex items-center justify-between gap-3 rounded-[20px] bg-[var(--md-surface-low)] px-4 py-3">
-          <div>
-            <div class="text-[14px] font-bold">{t.tcpConcurrent}</div>
-            <div class="text-[12px] text-[var(--md-on-surface-subtle)]">{t.tcpConcurrentDesc}</div>
+          <div class="md-seg-item flex items-center justify-between gap-3 bg-[var(--md-surface-low)] px-4 py-3">
+            <div>
+              <div class="text-[14px] font-bold">{t.tcpConcurrent}</div>
+              <div class="text-[12px] text-[var(--md-on-surface-subtle)]">{t.tcpConcurrentDesc}</div>
+            </div>
+            <Switch
+              label={t.tcpConcurrent}
+              checked={Boolean(config?.["tcp-concurrent"])}
+              onchange={(next) => onPatchConfig({ "tcp-concurrent": next })}
+            />
           </div>
-          <Switch
-            label={t.tcpConcurrent}
-            checked={Boolean(config?.["tcp-concurrent"])}
-            onchange={(next) => onPatchConfig({ "tcp-concurrent": next })}
-          />
-        </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-[var(--md-surface-low)] px-4 py-3">
-          <div>
-            <div class="text-[14px] font-bold">{t.processMatching}</div>
-            <div class="text-[12px] text-[var(--md-on-surface-subtle)]">find-process-mode</div>
+          <div class="md-seg-item flex flex-wrap items-center justify-between gap-3 bg-[var(--md-surface-low)] px-4 py-3">
+            <div>
+              <div class="text-[14px] font-bold">{t.processMatching}</div>
+              <div class="text-[12px] text-[var(--md-on-surface-subtle)]">find-process-mode</div>
+            </div>
+            <SegmentedControl
+              compact
+              ariaLabel={t.processMatching}
+              value={config?.["find-process-mode"] ?? "strict"}
+              onchange={(v: FindProcessMode) => onPatchConfig({ "find-process-mode": v })}
+              options={[
+                { value: "always", label: t.always },
+                { value: "strict", label: t.strict },
+                { value: "off", label: t.off },
+              ]}
+            />
           </div>
-          <SegmentedControl
-            compact
-            value={config?.["find-process-mode"] ?? "strict"}
-            onchange={(v: FindProcessMode) => onPatchConfig({ "find-process-mode": v })}
-            options={[
-              { value: "always", label: t.always },
-              { value: "strict", label: t.strict },
-              { value: "off", label: t.off },
-            ]}
-          />
-        </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-[var(--md-surface-low)] px-4 py-3">
-          <div>
-            <div class="text-[14px] font-bold">{t.coreLogLevel}</div>
-            <div class="text-[12px] text-[var(--md-on-surface-subtle)]">{t.coreLogLevelDesc}</div>
+          <div class="md-seg-item flex flex-wrap items-center justify-between gap-3 bg-[var(--md-surface-low)] px-4 py-3">
+            <div>
+              <div class="text-[14px] font-bold">{t.coreLogLevel}</div>
+              <div class="text-[12px] text-[var(--md-on-surface-subtle)]">{t.coreLogLevelDesc}</div>
+            </div>
+            <SegmentedControl
+              compact
+              ariaLabel={t.coreLogLevel}
+              value={logLevel}
+              onchange={onChangeLogLevel}
+              options={[
+                { value: "debug", label: "Debug" },
+                { value: "info", label: "Info" },
+                { value: "warning", label: "Warn" },
+                { value: "error", label: "Error" },
+              ]}
+            />
           </div>
-          <SegmentedControl
-            compact
-            value={logLevel}
-            onchange={onChangeLogLevel}
-            options={[
-              { value: "debug", label: "Debug" },
-              { value: "info", label: "Info" },
-              { value: "warning", label: "Warn" },
-              { value: "error", label: "Error" },
-            ]}
-          />
         </div>
 
         <div class="flex flex-wrap items-center gap-2 pt-0.5">
@@ -333,6 +346,7 @@
           </label>
           <SegmentedControl
             compact
+            ariaLabel={t.dnsLookup}
             value={dnsType}
             onchange={(v) => (dnsType = v)}
             options={[
@@ -382,6 +396,7 @@
         <h2 class="text-[16px] font-bold">{t.liveLogs}</h2>
         <SegmentedControl
           compact
+          ariaLabel={t.liveLogs}
           value={logFilter}
           onchange={(v) => (logFilter = v)}
           options={[
@@ -414,7 +429,7 @@
               <span class="tabular shrink-0 text-[var(--md-on-surface-subtle)]">{l.time}</span>
               <span
                 class="shrink-0 rounded px-1.5 text-[10px] font-bold uppercase {l.type === 'error'
-                  ? 'bg-[var(--md-danger-container)] text-[var(--md-danger)]'
+                  ? 'bg-[var(--md-danger-container)] text-[var(--md-on-danger-container)]'
                   : l.type === 'warning'
                     ? 'bg-[var(--md-amber)] text-[var(--md-on-amber)]'
                     : 'bg-[var(--md-surface-high)] text-[var(--md-on-surface-muted)]'}"
