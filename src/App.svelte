@@ -30,6 +30,7 @@
     type TrafficSample,
     apiFetch,
     fetchExitInfo,
+    isAuthError,
     loadApiSettings,
     resolveActiveExit,
     saveApiSettings,
@@ -81,6 +82,8 @@
   import ConnectionDetail from "./lib/components/ConnectionDetail.svelte";
   import Connections from "./lib/components/Connections.svelte";
   import Dashboard from "./lib/components/Dashboard.svelte";
+  import LoadingIndicator from "./lib/components/LoadingIndicator.svelte";
+  import Login from "./lib/components/Login.svelte";
   import Proxies from "./lib/components/Proxies.svelte";
   import Rules from "./lib/components/Rules.svelte";
   import SegmentedControl from "./lib/components/SegmentedControl.svelte";
@@ -135,7 +138,15 @@
     { id: "tools", label: t.navTools },
   ]);
 
+  type AuthState = "checking" | "required" | "authenticated";
+
   const demoMode = isDemoMode();
+
+  let authState = $state<AuthState>(demoMode ? "authenticated" : "checking");
+  let authError = $state<"invalid" | "unreachable" | null>(null);
+  let authSubmitting = $state(false);
+  let authSeq = 0;
+  let skipNextSettingsRefresh = false;
 
   let connected = $state(demoMode);
   let coreName = $state(demoMode ? "concord" : "");
@@ -306,7 +317,7 @@
 
   // Poll /proxies while the tab is visible so Auto (smart / url-test) switches propagate automatically.
   $effect(() => {
-    if (demoMode || paused) return;
+    if (demoMode || paused || authState !== "authenticated") return;
     const onVisible = () => {
       if (!document.hidden && connected) void refreshProxies();
     };
@@ -322,19 +333,36 @@
     return () => clearExitTimer();
   });
 
-  async function refreshStatic() {
+  function requireAuth(errorKind: "invalid" | "unreachable" | null = null) {
+    connected = false;
+    authError = errorKind;
+    authState = "required";
+  }
+
+  async function refreshStatic(options?: {
+    targetSettings?: ApiSettings;
+    fromLogin?: boolean;
+  }) {
     if (demoMode) return;
+    const cur = options?.targetSettings ?? settings;
+    const seq = ++authSeq;
+    if (options?.fromLogin) {
+      authSubmitting = true;
+      authError = null;
+    }
     try {
-      const [root, ver, cfg, px, rl, pr] = await Promise.all([
-        apiFetch<{ hello?: string }>("/", settings).catch(() => ({ hello: "" })),
-        apiFetch<{ version: string }>("/version", settings),
-        apiFetch<ConcordConfig>("/configs", settings),
-        apiFetch<ProxiesResponse>("/proxies", settings),
-        apiFetch<{ rules: RuleItem[] }>("/rules", settings),
-        apiFetch<{ providers: Record<string, RuleProvider> }>("/providers/rules", settings).catch(
+      const ver = await apiFetch<{ version: string }>("/version", cur);
+      if (seq !== authSeq) return;
+      const [root, cfg, px, rl, pr] = await Promise.all([
+        apiFetch<{ hello?: string }>("/", cur).catch(() => ({ hello: "" })),
+        apiFetch<ConcordConfig>("/configs", cur),
+        apiFetch<ProxiesResponse>("/proxies", cur),
+        apiFetch<{ rules: RuleItem[] }>("/rules", cur),
+        apiFetch<{ providers: Record<string, RuleProvider> }>("/providers/rules", cur).catch(
           () => ({ providers: {} }),
         ),
       ]);
+      if (seq !== authSeq) return;
       coreName = root?.hello ?? "";
       version = ver?.version ?? "";
       config = cfg;
@@ -342,9 +370,32 @@
       proxies = px?.proxies ?? {};
       rules = rl?.rules ?? [];
       providers = Object.entries(pr?.providers ?? {}).map(([name, p]) => ({ ...p, name }));
+      if (options?.fromLogin) {
+        saveApiSettings(cur);
+        skipNextSettingsRefresh = true;
+        settings = cur;
+        exitCache.clear();
+        lastExitKey = "";
+        servicesProbed = false;
+      }
+      authError = null;
+      authState = "authenticated";
       connected = true;
-    } catch {
-      connected = false;
+    } catch (err) {
+      if (seq !== authSeq) return;
+      if (isAuthError(err)) {
+        const showInvalid = Boolean(options?.fromLogin || cur.secret);
+        requireAuth(showInvalid ? "invalid" : null);
+      } else if (options?.fromLogin || authState === "required") {
+        requireAuth("unreachable");
+      } else {
+        connected = false;
+        authState = "authenticated";
+      }
+    } finally {
+      if (seq === authSeq && options?.fromLogin) {
+        authSubmitting = false;
+      }
     }
   }
 
@@ -352,8 +403,8 @@
     try {
       const px = await apiFetch<ProxiesResponse>("/proxies", settings);
       proxies = px?.proxies ?? {};
-    } catch {
-      // ignore transient error
+    } catch (err) {
+      if (isAuthError(err)) requireAuth("invalid");
     }
   }
 
@@ -361,8 +412,8 @@
     try {
       const rl = await apiFetch<{ rules: RuleItem[] }>("/rules", settings);
       rules = rl?.rules ?? [];
-    } catch {
-      // ignore
+    } catch (err) {
+      if (isAuthError(err)) requireAuth("invalid");
     }
   }
 
@@ -409,6 +460,10 @@
 
   $effect(() => {
     void settings;
+    if (skipNextSettingsRefresh) {
+      skipNextSettingsRefresh = false;
+      return;
+    }
     exitCache.clear();
     lastExitKey = "";
     refreshStatic();
@@ -424,7 +479,7 @@
   // WebSocket streams (traffic / memory / connections)
   $effect(() => {
     const curSettings = settings;
-    if (demoMode || paused) return;
+    if (demoMode || paused || authState !== "authenticated") return;
 
     let closed = false;
     const sockets: WebSocket[] = [];
@@ -521,7 +576,7 @@
   $effect(() => {
     const curSettings = settings;
     const lvl = logLevel;
-    if (demoMode || paused) return;
+    if (demoMode || paused || authState !== "authenticated") return;
 
     let closed = false;
     let timer = 0;
@@ -694,6 +749,30 @@
     settings = next;
   }
 
+  function handleLoginSubmit(next: ApiSettings) {
+    void refreshStatic({ targetSettings: next, fromLogin: true });
+  }
+
+  function handleSignOut() {
+    const cleared: ApiSettings = { baseUrl: settings.baseUrl, secret: "" };
+    saveApiSettings(cleared);
+    settings = cleared;
+    coreName = "";
+    version = "";
+    config = null;
+    proxies = {};
+    rules = [];
+    providers = [];
+    connections = [];
+    closedConnections = [];
+    logs = [];
+    servicesProbed = false;
+    exitCache.clear();
+    lastExitKey = "";
+    exitInfo = null;
+    requireAuth(null);
+  }
+
   const inspectingLive = $derived(
     inspecting ? connections.find((c) => c.id === inspecting!.item.id) : undefined,
   );
@@ -717,6 +796,23 @@
   {/if}
 {/snippet}
 
+{#if authState === "checking"}
+  <div class="flex min-h-dvh w-full items-center justify-center bg-[var(--md-canvas)] text-[var(--md-on-surface)]">
+    <LoadingIndicator size={52} contained label={t.loading} />
+  </div>
+{:else if authState === "required"}
+  <Login
+    {t}
+    {lang}
+    onChangeLang={(v) => (lang = v)}
+    {theme}
+    onChangeTheme={(v) => (theme = v)}
+    {settings}
+    errorKind={authError}
+    submitting={authSubmitting}
+    onSubmit={handleLoginSubmit}
+  />
+{:else}
 <div class="flex h-dvh min-h-dvh w-full overflow-hidden bg-[var(--md-canvas)] text-[var(--md-on-surface)] md:bg-[var(--md-sidebar)]">
   <!-- Desktop Sidebar (CSS-driven state to prevent refresh flash & icon jump) -->
   <aside
@@ -948,6 +1044,7 @@
           {settings}
           {config}
           onSaveSettings={handleSaveSettings}
+          onSignOut={handleSignOut}
           onPatchConfig={handlePatchConfig}
           {closeConnections}
           onChangeCloseConnections={(v) => (closeConnections = v)}
@@ -1016,3 +1113,4 @@
     </div>
   </div>
 </div>
+{/if}

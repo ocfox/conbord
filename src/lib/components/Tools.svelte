@@ -34,6 +34,7 @@
     settings: ApiSettings;
     config: ConcordConfig | null;
     onSaveSettings: (next: ApiSettings) => void;
+    onSignOut: () => void;
     onPatchConfig: (patch: Partial<ConcordConfig>) => void;
     closeConnections: boolean;
     onChangeCloseConnections: (next: boolean) => void;
@@ -62,6 +63,7 @@
     settings,
     config,
     onSaveSettings,
+    onSignOut,
     onPatchConfig,
     closeConnections,
     onChangeCloseConnections,
@@ -220,7 +222,7 @@
             class="md-focus rounded-2xl bg-[var(--md-surface-high)] px-3.5 py-2 text-[13.5px]"
           />
         </label>
-        <div>
+        <div class="flex flex-wrap items-center gap-2">
           <button
             type="submit"
             {@attach ripple}
@@ -229,6 +231,17 @@
           >
             {saved ? t.saved : t.saveReconnect}
           </button>
+          {#if settings.secret}
+            <button
+              type="button"
+              onclick={onSignOut}
+              {@attach ripple}
+              {@attach elasticPress}
+              class="md-state md-focus cursor-pointer rounded-full bg-[var(--md-surface-high)] px-4 py-2 text-[13.5px] font-semibold text-[var(--md-on-surface)]"
+            >
+              {t.signOut}
+            </button>
+          {/if}
         </div>
       </form>
     </div>

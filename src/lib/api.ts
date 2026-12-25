@@ -179,6 +179,19 @@ export function wsUrl(path: string, settings: ApiSettings): string {
   return `${proto}${host}${pathname}${qs ? `?${qs}` : ""}`;
 }
 
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+export function isAuthError(err: unknown): boolean {
+  return err instanceof ApiError && (err.status === 401 || err.status === 403);
+}
+
 export function apiFetch<T>(
   path: string,
   settings: ApiSettings,
@@ -193,7 +206,7 @@ export function apiFetch<T>(
   return fetch(`${base}${path}`, { ...init, headers }).then(async (res) => {
     if (!res.ok) {
       const text = await res.text().catch(() => "");
-      throw new Error(text || `HTTP ${res.status}`);
+      throw new ApiError(res.status, text || `HTTP ${res.status}`);
     }
     if (res.status === 204) return undefined as T;
     const text = await res.text();

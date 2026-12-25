@@ -161,6 +161,20 @@ const EN = {
   clear: "Clear",
   noLogsAtLevel: (level: string) => `No ${level} logs yet`,
   streamOffline: "Log stream offline or paused",
+
+  loginTitle: "Sign in to conbord",
+  loginSubtitle: "Enter your controller secret to connect.",
+  loginSecret: "Controller secret",
+  loginSecretPlaceholder: "Bearer secret",
+  loginSubmit: "Connect",
+  loginConnecting: "Connecting...",
+  loginAdvanced: "Controller address",
+  loginShowSecret: "Show secret",
+  loginHideSecret: "Hide secret",
+  loginInvalidSecret: "Invalid secret. Please check and try again.",
+  loginUnreachable: "Unable to reach the controller API.",
+  loginRequiredHint: "Authentication required",
+  signOut: "Sign out",
 };
 
 export type Dict = typeof EN;
@@ -326,6 +340,20 @@ const ZH: Dict = {
   clear: "清空",
   noLogsAtLevel: (level: string) => `暂无 ${level} 级别日志`,
   streamOffline: "日志流已暂停或未连接",
+
+  loginTitle: "登录 conbord",
+  loginSubtitle: "输入控制器密钥以连接。",
+  loginSecret: "控制器密钥",
+  loginSecretPlaceholder: "Bearer secret",
+  loginSubmit: "连接",
+  loginConnecting: "连接中...",
+  loginAdvanced: "控制器地址",
+  loginShowSecret: "显示密钥",
+  loginHideSecret: "隐藏密钥",
+  loginInvalidSecret: "密钥错误，请检查后重试。",
+  loginUnreachable: "无法连接到控制器 API。",
+  loginRequiredHint: "需要验证身份",
+  signOut: "退出登录",
 };
 
 const JA: Dict = {
@@ -489,6 +517,20 @@ const JA: Dict = {
   clear: "消去",
   noLogsAtLevel: (level: string) => `${level} のログはまだありません`,
   streamOffline: "ログストリームは停止または未接続です",
+
+  loginTitle: "conbord にサインイン",
+  loginSubtitle: "接続するにはコントローラーのシークレットを入力してください。",
+  loginSecret: "コントローラーシークレット",
+  loginSecretPlaceholder: "Bearer secret",
+  loginSubmit: "接続",
+  loginConnecting: "接続中...",
+  loginAdvanced: "コントローラー URL",
+  loginShowSecret: "シークレットを表示",
+  loginHideSecret: "シークレットを隠す",
+  loginInvalidSecret: "シークレットが正しくありません。",
+  loginUnreachable: "コントローラー API に接続できません。",
+  loginRequiredHint: "認証が必要です",
+  signOut: "サインアウト",
 };
 
 export const DICTS: Record<Lang, Dict> = { en: EN, zh: ZH, ja: JA };
