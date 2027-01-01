@@ -37,6 +37,8 @@ export interface ServiceDef {
   color?: string;
   /** Domestic sites probe DIRECT in rule mode. */
   directInRuleMode?: boolean;
+  /** Optional proxy group to probe through in rule mode (e.g. "AI", "Spotify"). */
+  group?: string;
 }
 
 export function serviceLabel(svc: ServiceDef, lang: Lang): string {
@@ -120,6 +122,7 @@ export const ALL_SERVICES: ServiceDef[] = [
     url: "https://api.openai.com/v1/models",
     svg: openaiSvg,
     color: "#10A37F",
+    group: "AI",
   },
   {
     id: "gemini",
@@ -127,6 +130,7 @@ export const ALL_SERVICES: ServiceDef[] = [
     url: "https://gemini.google.com/robots.txt",
     svg: geminiSvg,
     color: "#4E7FF6",
+    group: "AI",
   },
   {
     id: "spotify",
@@ -134,6 +138,7 @@ export const ALL_SERVICES: ServiceDef[] = [
     url: "https://open.spotify.com/robots.txt",
     svg: spotifySvg,
     color: "#1DB954",
+    group: "Spotify",
   },
   {
     id: "tiktok",

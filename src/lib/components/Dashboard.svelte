@@ -25,6 +25,7 @@
     type OutboundMode,
     type ProxyEntry,
     delayTone,
+    displayProcessName,
     formatBytes,
     formatRateParts,
     getLatestDelay,
@@ -146,7 +147,7 @@
   const downPeakRate = $derived(formatRateParts(downPeak));
 
   const groups = $derived.by(() => {
-    const order = ["Proxy", "Auto", "AI", "Attribution", "CN"];
+    const order = ["Proxy", "Auto", "AI", "Attribution", "Spotify", "CN"];
     return Object.values(proxies)
       .filter((p) =>
         ["Selector", "URLTest", "Fallback", "LoadBalance", "Smart"].includes(p.type),
@@ -697,12 +698,12 @@
                 {const exit = $derived(c.chains[0] ?? "DIRECT")}
                 {const target = $derived(c.metadata.host || c.metadata.sniffHost || c.metadata.destinationIP)}
                 {const reg = $derived(inferRegion(exit))}
-                {const proc = $derived(c.metadata.process || c.metadata.sourceIP)}
+                {const proc = $derived(displayProcessName(c.metadata.process) || c.metadata.sourceIP)}
                 <tr
                   onclick={() => onInspectConnection(c, feedTab === "live")}
                   class="md-row-hover cursor-pointer border-t border-[var(--md-outline-variant)] transition-colors duration-[var(--md-motion-effects-fast-dur)]"
                 >
-                  <td class="py-2 pr-3 pl-2">
+                  <td class="py-2 pr-3 pl-2" title={c.metadata.processPath || c.metadata.process || undefined}>
                     <div class="flex items-center gap-2">
                       <span class="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[var(--md-surface-high)] text-[10.5px] font-bold text-[var(--md-on-surface-muted)]">
                         {proc.slice(0, 1).toUpperCase()}
@@ -758,7 +759,7 @@
       </div>
 
       <div class="md-seg-list flex-1 overflow-y-auto pr-0.5">
-        {#each groups.slice(0, 5) as g (g.name)}
+        {#each groups as g (g.name)}
           {const exit = $derived(g.now ?? "—")}
           {const reg = $derived(inferRegion(exit))}
           <button

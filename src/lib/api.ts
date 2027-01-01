@@ -273,6 +273,15 @@ function flagEmojiToCode(text: string): string | null {
   return null;
 }
 
+/** Strip NixOS makeWrapper framing (e.g. `.spotify-wrapped` → `spotify`) for display. */
+export function displayProcessName(name?: string): string {
+  if (!name) return "";
+  if (name.startsWith(".") && name.endsWith("-wrapped") && name.length > 9) {
+    return name.slice(1, -"-wrapped".length);
+  }
+  return name;
+}
+
 /** Resolve badge code from direct/reject literals or a Unicode flag emoji pair in the node name. */
 export function inferRegion(name: string): { code: string } {
   const lower = name.toLowerCase();

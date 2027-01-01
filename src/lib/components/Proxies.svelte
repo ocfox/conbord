@@ -34,7 +34,7 @@
   let selectedGroup = $state("all");
 
   const groups = $derived.by(() => {
-    const order = ["Proxy", "Auto", "AI", "Attribution", "CN", "GLOBAL"];
+    const order = ["Proxy", "Auto", "AI", "Attribution", "Spotify", "CN", "GLOBAL"];
     return Object.values(proxies)
       .filter((p) =>
         ["Selector", "URLTest", "Fallback", "LoadBalance", "Smart"].includes(p.type),

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Search, Trash2, X } from "@lucide/svelte";
-  import { type ConnectionItem, formatBytes, inferRegion } from "../api";
+  import { type ConnectionItem, displayProcessName, formatBytes, inferRegion } from "../api";
   import { type Dict } from "../i18n";
   import { elasticPress, ripple } from "../actions";
   import SegmentedControl from "./SegmentedControl.svelte";
@@ -37,6 +37,7 @@
             c.metadata.sniffHost,
             c.metadata.destinationIP,
             c.metadata.process,
+            c.metadata.processPath,
             c.rule,
             c.rulePayload,
             ...c.chains,
@@ -139,8 +140,11 @@
               onclick={() => onInspect(c, tab === "live")}
               class="md-row-hover h-[48px] cursor-pointer border-t border-[var(--md-outline-variant)] transition-colors duration-[var(--md-motion-effects-fast-dur)]"
             >
-              <td class="truncate py-2 pr-3 pl-2 font-medium">
-                {c.metadata.process || c.metadata.sourceIP}
+              <td
+                class="truncate py-2 pr-3 pl-2 font-medium"
+                title={c.metadata.processPath || c.metadata.process || undefined}
+              >
+                {displayProcessName(c.metadata.process) || c.metadata.sourceIP}
               </td>
               <td class="truncate py-2 pr-3 text-[var(--md-on-surface-muted)]">
                 {target}:{c.metadata.destinationPort}

@@ -434,6 +434,7 @@
     if (mode === "global") return "GLOBAL";
     const def = ALL_SERVICES.find((s) => s.id === id);
     if (def?.directInRuleMode) return "DIRECT";
+    if (def?.group && proxies[def.group]) return def.group;
     return proxies.Proxy ? "Proxy" : "GLOBAL";
   }
 

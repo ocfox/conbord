@@ -3,6 +3,7 @@
   import {
     type ConnectionItem,
     type ProxyEntry,
+    displayProcessName,
     formatBytes,
     formatRateParts,
     inferRegion,
@@ -153,7 +154,10 @@
             {@render kv(t.rule, item.rulePayload ? `${item.rule} · ${item.rulePayload}` : item.rule)}
             {@render kv(t.inboundUser, m.inboundUser || m.inboundName || `DEFAULT-${m.type.toUpperCase()}`)}
             {#if m.process}
-              {@render kv(t.process, m.process)}
+              {@render kv(t.process, displayProcessName(m.process))}
+            {/if}
+            {#if m.processPath}
+              {@render kv(t.processPath, m.processPath)}
             {/if}
           </div>
 
@@ -184,7 +188,7 @@
                   </span>
                 {/if}
                 {#if m.process}
-                  <span class="font-medium text-[var(--md-on-surface)]">{m.process}</span>
+                  <span class="font-medium text-[var(--md-on-surface)]">{displayProcessName(m.process)}</span>
                 {/if}
               </div>
             </div>
